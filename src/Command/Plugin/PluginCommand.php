@@ -8,6 +8,7 @@ namespace fsmaker\Command\Plugin;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\FileGenerator;
@@ -20,6 +21,16 @@ use fsmaker\Utils;
 )]
 class PluginCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del plugin (empieza por mayúscula, sin espacios)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (file_exists('.git') || file_exists('.gitignore') || file_exists('facturascripts.ini')) {
@@ -27,7 +38,9 @@ class PluginCommand extends BaseCommand
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre del plugin',
             placeholder: 'Ej: MiPlugin',
             hint: 'El nombre del plugin debe empezar por mayúscula, sin espacios y sin caracteres especiales.',

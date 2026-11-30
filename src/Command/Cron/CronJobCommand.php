@@ -8,6 +8,7 @@ namespace fsmaker\Command\Cron;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
@@ -18,13 +19,25 @@ use fsmaker\Utils;
 )]
 class CronJobCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del CronJob (empieza por mayúscula)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre del CronJob',
             placeholder: 'Ej: MiCronJob',
             regex: '/^[A-Z][a-zA-Z0-9_]*$/',

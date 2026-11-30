@@ -12,6 +12,31 @@ final class Column
 {
     const FORBIDDEN_WORDS = 'action,activetab,code';
 
+    /**
+     * Tipos que admite fromSpec(): nombre en la especificación => tipo de la columna.
+     */
+    const SPEC_TYPES = [
+        'serial' => 'serial',
+        'integer' => 'integer',
+        'int' => 'integer',
+        'float' => 'double precision',
+        'double' => 'double precision',
+        'boolean' => 'boolean',
+        'bool' => 'boolean',
+        'string' => 'character varying',
+        'varchar' => 'character varying',
+        'text' => 'text',
+        'timestamp' => 'timestamp',
+        'datetime' => 'timestamp',
+        'date' => 'date',
+        'time' => 'time',
+    ];
+
+    /**
+     * Longitud por defecto de los campos de texto (character varying) creados con fromSpec().
+     */
+    const SPEC_DEFAULT_LENGTH = 100;
+
     /** @var string */
     public $display = '';
 
@@ -27,10 +52,10 @@ final class Column
     /** @var string */
     public $nombre = '';
 
-    /** bool */
+    /** @var bool */
     public $primary = false;
 
-    /** bool */
+    /** @var bool */
     public $requerido = false;
 
     /** @var float */
@@ -108,41 +133,7 @@ final class Column
             );
 
             if ($prompt === 'si') {
-                $fields[] = new Column([
-                    'display' => 'none',
-                    'nombre' => 'id',
-                    'primary' => true,
-                    'requerido' => true,
-                    'tipo' => 'serial'
-                ]);
-                $fields[] = new Column([
-                    'display' => 'none',
-                    'nombre' => 'creation_date',
-                    'requerido' => true,
-                    'tipo' => 'timestamp'
-                ]);
-                $fields[] = new Column([
-                    'display' => 'none',
-                    'nombre' => 'last_update',
-                    'tipo' => 'timestamp'
-                ]);
-                $fields[] = new Column([
-                    'display' => 'none',
-                    'nombre' => 'nick',
-                    'tipo' => 'character varying',
-                    'longitud' => 50
-                ]);
-                $fields[] = new Column([
-                    'display' => 'none',
-                    'nombre' => 'last_nick',
-                    'tipo' => 'character varying',
-                    'longitud' => 50
-                ]);
-                $fields[] = new Column([
-                    'nombre' => 'name',
-                    'tipo' => 'character varying',
-                    'longitud' => 100
-                ]);
+                $fields = self::defaultFields();
 
                 $addedNames = [];
                 foreach ($fields as $field) {
@@ -195,6 +186,149 @@ final class Column
         }
 
         return $fields;
+    }
+
+    /**
+     * Devuelve los campos habituales de un modelo: id (clave primaria), creation_date, last_update, nick, last_nick
+     * y name.
+     *
+     * @return Column[]
+     */
+    public static function defaultFields(): array
+    {
+        return [
+            new Column([
+                'display' => 'none',
+                'nombre' => 'id',
+                'primary' => true,
+                'requerido' => true,
+                'tipo' => 'serial'
+            ]),
+            new Column([
+                'display' => 'none',
+                'nombre' => 'creation_date',
+                'requerido' => true,
+                'tipo' => 'timestamp'
+            ]),
+            new Column([
+                'display' => 'none',
+                'nombre' => 'last_update',
+                'tipo' => 'timestamp'
+            ]),
+            new Column([
+                'display' => 'none',
+                'nombre' => 'nick',
+                'tipo' => 'character varying',
+                'longitud' => 50
+            ]),
+            new Column([
+                'display' => 'none',
+                'nombre' => 'last_nick',
+                'tipo' => 'character varying',
+                'longitud' => 50
+            ]),
+            new Column([
+                'nombre' => 'name',
+                'tipo' => 'character varying',
+                'longitud' => 100
+            ]),
+        ];
+    }
+
+    /**
+     * Crea los campos a partir de una especificación, sin preguntar nada (para agentes de IA, scripts o CI).
+     *
+     * Formato: campos separados por comas, cada uno "nombre:tipo[(longitud)][!][*]":
+     * - tipo: uno de SPEC_TYPES (serial, integer, float, boolean, string, text, timestamp, date, time y sus alias).
+     * - (longitud): solo para string; por defecto SPEC_DEFAULT_LENGTH.
+     * - "!": el campo es obligatorio (NOT NULL).
+     * - "*": el campo es la clave primaria. Un serial siempre lo es.
+     *
+     * Si no hay clave primaria (ni serial ni "*") y la tabla no la tiene ya, el primer campo pasa a serlo.
+     * Los campos numéricos no tienen máximo ni mínimo, y los float admiten decimales.
+     *
+     * @param string $spec Especificación de los campos. Puede estar vacía si $defaultFields es true
+     * @param bool $existsPrimaryKey Si la tabla ya tiene clave primaria (extensiones): no se admite serial ni "*"
+     * @param bool $defaultFields Si se añaden delante los campos habituales de defaultFields()
+     * @return Column[] Campos en el orden indicado
+     * @throws \InvalidArgumentException Si la especificación no es válida
+     */
+    public static function fromSpec(string $spec, bool $existsPrimaryKey = false, bool $defaultFields = false): array
+    {
+        $fields = $defaultFields && false === $existsPrimaryKey ? self::defaultFields() : [];
+        $names = array_map(fn(Column $field) => $field->nombre, $fields);
+        $format = 'Formato: nombre:tipo[(longitud)][!][*]. Tipos: ' . self::specTypesHelp() . '.';
+
+        $items = trim($spec) === '' ? [] : explode(',', $spec);
+        foreach ($items as $item) {
+            $item = trim($item);
+            if (1 !== preg_match('/^([a-z][a-z0-9_]*):([a-z]+)(?:\((\d+)\))?([!*]*)$/', $item, $match)) {
+                throw new \InvalidArgumentException("Campo no válido: '$item'. $format");
+            }
+
+            [, $name, $typeName, $length, $modifiers] = $match;
+            if (false === isset(self::SPEC_TYPES[$typeName])) {
+                throw new \InvalidArgumentException("Tipo no válido en '$item': '$typeName'. $format");
+            }
+            if (in_array($name, explode(',', self::FORBIDDEN_WORDS))) {
+                throw new \InvalidArgumentException("El campo '$name' no está permitido (" . self::FORBIDDEN_WORDS . ').');
+            }
+            if (in_array($name, $names)) {
+                throw new \InvalidArgumentException("El campo '$name' está repetido.");
+            }
+
+            $type = self::SPEC_TYPES[$typeName];
+            if ($length !== '' && $type !== 'character varying') {
+                throw new \InvalidArgumentException("La longitud solo se admite en campos string: '$item'.");
+            }
+            if ($length !== '' && (int)$length < 1) {
+                throw new \InvalidArgumentException("La longitud debe ser mayor que 0: '$item'.");
+            }
+
+            $primary = $type === 'serial' || str_contains($modifiers, '*');
+            if ($primary && $existsPrimaryKey) {
+                throw new \InvalidArgumentException("La tabla ya tiene clave primaria, '$item' no puede serlo.");
+            }
+
+            $fields[] = new Column([
+                'display' => 'left',
+                'longitud' => $length !== '' ? (int)$length : self::SPEC_DEFAULT_LENGTH,
+                'maximo' => null,
+                'minimo' => null,
+                'nombre' => $name,
+                'primary' => $primary,
+                'requerido' => $primary || str_contains($modifiers, '!'),
+                // sin step el widget numérico usa "any" y admite decimales
+                'step' => $type === 'integer' ? 1 : null,
+                'tipo' => $type,
+            ]);
+            $names[] = $name;
+        }
+
+        if (empty($fields)) {
+            throw new \InvalidArgumentException('Debe indicar al menos un campo. ' . $format);
+        }
+
+        $primaryKeys = array_filter($fields, fn(Column $field) => $field->primary);
+        if (count($primaryKeys) > 1) {
+            throw new \InvalidArgumentException('Solo puede haber una clave primaria (un serial o un campo con "*").');
+        }
+        if (empty($primaryKeys) && false === $existsPrimaryKey) {
+            $fields[0]->primary = true;
+            $fields[0]->requerido = true;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Devuelve la lista de tipos que admite fromSpec(), para los mensajes de ayuda y de error.
+     *
+     * @return string Tipos separados por comas
+     */
+    public static function specTypesHelp(): string
+    {
+        return implode(', ', array_keys(self::SPEC_TYPES));
     }
 
     public function getModelClear(): string

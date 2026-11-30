@@ -8,6 +8,7 @@ namespace fsmaker\Command\Migration;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\InitEditor;
@@ -19,13 +20,25 @@ use fsmaker\Utils;
 )]
 class MigrationCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre de la migración (empieza por mayúscula)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre de la migración',
             placeholder: 'Ej: FixTablaUsuarios',
             hint: 'El nombre debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.',
@@ -33,12 +46,16 @@ class MigrationCommand extends BaseCommand
             errorMessage: 'Inválido, debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.'
         );
 
-        $this->createMigration($name);
-
-        return Command::SUCCESS;
+        return $this->createMigration($name) ? Command::SUCCESS : Command::FAILURE;
     }
 
-    private function createMigration(string $name): void
+    /**
+     * Crea Migration/{name}.php y la registra en Init::update().
+     *
+     * @param string $name Nombre de la migración
+     * @return bool Si se ha creado
+     */
+    private function createMigration(string $name): bool
     {
         $folder = 'Migration/';
         Utils::createFolder($folder);
@@ -46,7 +63,7 @@ class MigrationCommand extends BaseCommand
         $fileName = $folder . $name . '.php';
         if (file_exists($fileName)) {
             Utils::echo("* La migración " . $name . " YA EXISTE.\n");
-            return;
+            return false;
         }
 
         $samplePath = dirname(__DIR__, 3) . "/samples/Migration.php.sample";
@@ -70,5 +87,7 @@ class MigrationCommand extends BaseCommand
         if ($newContentFunc) {
             InitEditor::setInitContent($newContentFunc);
         }
+
+        return true;
     }
 }

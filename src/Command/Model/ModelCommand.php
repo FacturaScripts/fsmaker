@@ -8,27 +8,58 @@ namespace fsmaker\Command\Model;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use fsmaker\Command\Controller\CreatesControllers;
 use fsmaker\Console\BaseCommand;
-use fsmaker\Column;
 use fsmaker\FileGenerator;
 use fsmaker\Utils;
 
-use function Laravel\Prompts\text;
-
+/**
+ * Crea un modelo con su tabla XML y, opcionalmente, su EditController y ListController con sus XMLView.
+ *
+ * Cada dato se lee de su opción o se pregunta. Sin terminal o con -n no se pregunta nada, por ejemplo:
+ * fsmaker model --name=Cliente --table=clientes --fields="id:serial,nombre:string(100)!" --list-controller --edit-controller
+ */
 #[AsCommand(
     name: 'model',
     description: 'Crea un nuevo modelo con su tabla XML'
 )]
 class ModelCommand extends BaseCommand
 {
+    use CreatesControllers;
+
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del modelo (singular, empieza por mayúscula)')
+            ->addOption('table', null, InputOption::VALUE_REQUIRED, 'Nombre de la tabla (plural, en minúsculas)');
+        $this->addFieldsOptions();
+        $this->addOption('edit-controller', null, InputOption::VALUE_NONE, 'Crea también el EditController y su XMLView')
+            ->addOption('list-controller', null, InputOption::VALUE_NONE, 'Crea también el ListController y su XMLView');
+        $this->addControllerOptions();
+    }
+
+    /**
+     * Crea el modelo, la tabla y los controladores pedidos.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePluginOrCore()) {
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre del modelo (singular)',
             placeholder: 'Ej: Cliente',
             hint: 'El nombre debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.',
@@ -36,7 +67,9 @@ class ModelCommand extends BaseCommand
             errorMessage: 'Inválido, debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.'
         );
 
-        $tableName = Utils::prompt(
+        $tableName = $this->askText(
+            input: $input,
+            option: 'table',
             label: 'Nombre de la tabla (plural)',
             placeholder: 'Ej: facturascli',
             hint: 'El nombre debe empezar por minuscula y solo puede contener minusculas, números y guiones bajos.',
@@ -46,13 +79,15 @@ class ModelCommand extends BaseCommand
 
         $filePath = Utils::isCoreFolder() ? 'Core/Model/' : 'Model/';
         $fileName = $filePath . $name . '.php';
-        Utils::createFolder($filePath);
         if (file_exists($fileName)) {
             Utils::echo("* El modelo " . $name . " YA EXISTE.\n");
             return Command::FAILURE;
         }
 
-        $fields = Column::askMulti();
+        // se piden los campos antes de crear nada, para no dejar archivos a medias si no son válidos
+        $fields = $this->askFields($input);
+
+        Utils::createFolder($filePath);
         FileGenerator::createModelByFields($fileName, $tableName, $fields, $name, Utils::getNamespace());
         Utils::echo('* ' . $fileName . " -> OK.\n");
 
@@ -67,116 +102,15 @@ class ModelCommand extends BaseCommand
         }
 
         Utils::echo("\n");
-        if (Utils::promptYesOrNo('¿Crear EditController? (No - predeterminado)') === 'si') {
-            $this->createEditController($name, $fields);
+        if ($this->askFlag($input, 'edit-controller', '¿Crear EditController? (No - predeterminado)')) {
+            $this->createEditController($input, $name, $fields);
         }
 
         Utils::echo("\n");
-        if (Utils::promptYesOrNo('¿Crear ListController? (No - predeterminado)') === 'si') {
-            $this->createListController($name, $fields);
+        if ($this->askFlag($input, 'list-controller', '¿Crear ListController? (No - predeterminado)')) {
+            $this->createListController($input, $name, $fields);
         }
 
         return Command::SUCCESS;
-    }
-
-    private function createEditController(string $modelName, array $fields): void
-    {
-        if (empty($modelName)) {
-            Utils::echo('* No introdujo el nombre del EditController');
-            return;
-        }
-
-        $filePath = Utils::isCoreFolder() ? 'Core/Controller/' : 'Controller/';
-        $fileName = $filePath . 'Edit' . $modelName . '.php';
-        Utils::createFolder($filePath);
-        if (file_exists($fileName)) {
-            Utils::echo("El controlador " . $fileName . " YA EXISTE.\n");
-            return;
-        }
-
-        $menu = \Laravel\Prompts\text(
-            label: 'Nombre del menú',
-            placeholder: 'Ej: sales',
-            default: 'admin',
-            required: true,
-            validate: null,
-            hint: 'El nombre que se colocará en "$data[\'menu\'] = \'NOMBRE_ELEGIDO\';", por defecto es "admin".'
-        );
-
-        $samplePath = dirname(__DIR__, 3) . "/samples/EditController.php.sample";
-        $sample = file_get_contents($samplePath);
-        $template = str_replace(
-            ['[[NAME_SPACE]]', '[[MODEL_NAME]]', '[[MENU]]'],
-            [Utils::getNamespace(), $modelName, $menu],
-            $sample
-        );
-        file_put_contents($fileName, $template);
-        Utils::echo('* ' . $fileName . " -> OK.\n");
-
-        $xmlPath = Utils::isCoreFolder() ? 'Core/XMLView/' : 'XMLView/';
-        $xmlFilename = $xmlPath . 'Edit' . $modelName . '.xml';
-        Utils::createFolder($xmlPath);
-        if (file_exists($xmlFilename)) {
-            Utils::echo('* ' . $xmlFilename . " YA EXISTE\n");
-            return;
-        }
-
-        FileGenerator::createXMLViewByFields($xmlFilename, $fields, 'edit');
-        Utils::echo('* ' . $xmlFilename . " -> OK.\n");
-    }
-
-    private function createListController(string $modelName, array $fields): void
-    {
-        if (empty($modelName)) {
-            Utils::echo('* No introdujo el nombre del ListController');
-            return;
-        }
-
-        $menu = text(
-            label: 'Nombre del menú',
-            placeholder: 'Ej: sales',
-            default: 'admin',
-            required: true,
-            validate: null,
-            hint: 'El nombre que se colocará en "$data[\'menu\'] = \'NOMBRE_ELEGIDO\';", por defecto es "admin".'
-        );
-
-        $title = text(
-            label: 'Nombre del submenú',
-            placeholder: 'Ej: Productos',
-            default: $modelName,
-            required: true,
-            validate: null,
-            hint: 'El nombre que se colocará en "$data[\'title\'] = \'NOMBRE_ELEGIDO\';", (Si tienes traducciones coloca la key de la traducción).'
-        );
-
-        $filePath = Utils::isCoreFolder() ? 'Core/Controller/' : 'Controller/';
-        $fileName = $filePath . 'List' . $modelName . '.php';
-        Utils::createFolder($filePath);
-        if (file_exists($fileName)) {
-            Utils::echo("El controlador " . $fileName . " YA EXISTE.\n");
-            return;
-        }
-
-        $samplePath = dirname(__DIR__, 3) . "/samples/ListController.php.sample";
-        $sample = file_get_contents($samplePath);
-        $template = str_replace(
-            ['[[NAME_SPACE]]', '[[MODEL_NAME]]', '[[MENU]]', '[[TITLE]]'],
-            [Utils::getNamespace(), $modelName, $menu, $title],
-            $sample
-        );
-        file_put_contents($fileName, $template);
-        Utils::echo('* ' . $fileName . " -> OK.\n");
-
-        $xmlPath = Utils::isCoreFolder() ? 'Core/XMLView/' : 'XMLView/';
-        $xmlFilename = $xmlPath . 'List' . $modelName . '.xml';
-        Utils::createFolder($xmlPath);
-        if (file_exists($xmlFilename)) {
-            Utils::echo('* ' . $xmlFilename . " YA EXISTE\n");
-            return;
-        }
-
-        FileGenerator::createXMLViewByFields($xmlFilename, $fields, 'list');
-        Utils::echo('* ' . $xmlFilename . " -> OK.\n");
     }
 }

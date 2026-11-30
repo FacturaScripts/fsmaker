@@ -8,62 +8,76 @@ namespace fsmaker\Command\Mod;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 use fsmaker\InitEditor;
 
-use function Laravel\Prompts\select;
-
+/**
+ * Crea un mod de Calculator o de los formularios de documentos de compra y venta (cabecera, líneas y pie) y lo
+ * registra en Init.php.
+ *
+ * El tipo se lee de --type o se pregunta. Sin terminal o con -n no se pregunta nada, por ejemplo:
+ * fsmaker mod --type=SalesLineHTML
+ */
 #[AsCommand(
     name: 'mod',
     description: 'Crea un mod para Modelos (Calculator, HTML Header, Line, Footer)'
 )]
 class ModCommand extends BaseCommand
 {
+    /**
+     * Mods disponibles: valor de --type => [nombre del mod, plantilla, clase que se modifica, código para Init.php].
+     */
+    const MODS = [
+        'Calculator' => ['CalculatorMod', 'CalculatorMod.php.sample', 'FacturaScripts\Core\Lib\Calculator', 'Calculator::addMod(new Mod\CalculatorMod());'],
+        'SalesHeaderHTML' => ['SalesHeaderHTMLMod', 'SalesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesHeaderHTML', 'SalesHeaderHTML::addMod(new Mod\SalesHeaderHTMLMod());'],
+        'PurchasesHeaderHTML' => ['PurchasesHeaderHTMLMod', 'PurchasesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesHeaderHTML', 'PurchasesHeaderHTML::addMod(new Mod\PurchasesHeaderHTMLMod());'],
+        'SalesLineHTML' => ['SalesLineHTMLMod', 'SalesLineHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesLineHTML', 'SalesLineHTML::addMod(new Mod\SalesLineHTMLMod());'],
+        'PurchasesLineHTML' => ['PurchasesLineHTMLMod', 'PurchasesLineHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesLineHTML', 'PurchasesLineHTML::addMod(new Mod\PurchasesLineHTMLMod());'],
+        'SalesFooterHTML' => ['SalesFooterHTMLMod', 'SalesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesFooterHTML', 'SalesFooterHTML::addMod(new Mod\SalesFooterHTMLMod());'],
+        'PurchasesFooterHTML' => ['PurchasesFooterHTMLMod', 'PurchasesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesFooterHTML', 'PurchasesFooterHTML::addMod(new Mod\PurchasesFooterHTMLMod());'],
+    ];
+
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('type', null, InputOption::VALUE_REQUIRED, 'Mod a crear: ' . implode(', ', array_keys(self::MODS)));
+    }
+
+    /**
+     * Crea el mod elegido.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {
             return Command::FAILURE;
         }
 
-        $option = select(
-            label: 'Elija el mod que desea crear',
-            options: [
-                '1' => 'Calculator',
-                '2' => 'SalesHeaderHTML',
-                '3' => 'PurchasesHeaderHTML',
-                '4' => 'SalesLineHTML',
-                '5' => 'PurchasesLineHTML',
-                '6' => 'SalesFooterHTML',
-                '7' => 'PurchasesFooterHTML'
-            ],
-            default: '1',
-            scroll: 7,
-            required: true
-        );
+        $choices = array_combine(array_keys(self::MODS), array_keys(self::MODS));
+        $type = $this->askChoice($input, 'type', 'Elija el mod que desea crear', $choices, 'Calculator');
 
-        switch ($option) {
-            case '1':
-                return $this->createMod('CalculatorMod', 'CalculatorMod.php.sample', 'FacturaScripts\Core\Lib\Calculator', 'Calculator::addMod(new Mod\CalculatorMod());');
-            case '2':
-                return $this->createMod('SalesHeaderHTMLMod', 'SalesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesHeaderHTML', 'SalesHeaderHTML::addMod(new Mod\SalesHeaderHTMLMod());');
-            case '3':
-                return $this->createMod('PurchasesHeaderHTMLMod', 'PurchasesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesHeaderHTML', 'PurchasesHeaderHTML::addMod(new Mod\PurchasesHeaderHTMLMod());');
-            case '4':
-                return $this->createMod('SalesLineHTMLMod', 'SalesLineHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesLineHTML', 'SalesLineHTML::addMod(new Mod\SalesLineHTMLMod());');
-            case '5':
-                return $this->createMod('PurchasesLineHTMLMod', 'PurchasesLineHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesLineHTML', 'PurchasesLineHTML::addMod(new Mod\PurchasesLineHTMLMod());');
-            case '6':
-                return $this->createMod('SalesFooterHTMLMod', 'SalesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\SalesFooterHTML', 'SalesFooterHTML::addMod(new Mod\SalesFooterHTMLMod());');
-            case '7':
-                return $this->createMod('PurchasesFooterHTMLMod', 'PurchasesHTMLMod.php.sample', 'FacturaScripts\Core\Lib\AjaxForms\PurchasesFooterHTML', 'PurchasesFooterHTML::addMod(new Mod\PurchasesFooterHTMLMod());');
-        }
-
-        Utils::echo("* Opción no válida.\n");
-        return Command::FAILURE;
+        return $this->createMod(...self::MODS[$type]);
     }
 
+    /**
+     * Crea el archivo del mod en Mod/ y lo registra en Init.php.
+     *
+     * @param string $name Nombre de la clase del mod
+     * @param string $sampleName Plantilla de samples/ que se usa
+     * @param string $useClass Clase que se modifica, para el use de Init.php
+     * @param string $initCode Código que registra el mod en Init::init()
+     * @return int Código de salida
+     */
     private function createMod(string $name, string $sampleName, string $useClass, string $initCode): int
     {
         $dir = "Mod";

@@ -8,6 +8,7 @@ namespace fsmaker\Command\Test;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
@@ -18,6 +19,16 @@ use fsmaker\Utils;
 )]
 class TestCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del test (empieza por mayúscula y termina en Test)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (Utils::isCoreFolder() || false === Utils::isPluginFolder()) {
@@ -25,7 +36,9 @@ class TestCommand extends BaseCommand
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre del test (singular)',
             placeholder: 'Ej: AccountingPlanTest',
             hint: 'El nombre del test debe empezar por mayúscula y terminar en Test',

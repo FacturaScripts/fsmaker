@@ -56,6 +56,57 @@ A partir de la versión 2.0, fsmaker utiliza **Symfony Console** para ofrecer:
 - ✅ Mejor organización y mantenibilidad del código
 - ✅ Estándar de la industria (Symfony Console)
 
+## 🤖 Uso sin preguntas (agentes de IA, scripts y CI)
+
+Todos los comandos que preguntan algo aceptan esos datos como opciones. Lo que se pasa por opción no se pregunta, y lo
+que falta se pregunta como siempre.
+
+Sin terminal (un agente de IA, un script o el CI) o con `--no-interaction` (`-n`), fsmaker **no pregunta nada**: usa
+las opciones y, si falta un dato obligatorio o alguno no es válido, termina con código 1 e indica la opción que falta.
+En Windows no se detecta la falta de terminal: allí use siempre `-n`.
+
+```bash
+fsmaker model --name=Cliente --table=clientes --default-fields --fields="nombre:string(100)!,importe:float" --edit-controller --list-controller --menu=sales
+```
+
+Las opciones de cada comando se ven con `fsmaker <comando> --help`.
+
+| Comando | Opciones |
+|---|---|
+| `plugin` | `--name` |
+| `model` | `--name`, `--table`, `--fields`, `--default-fields`, `--edit-controller`, `--list-controller`, `--menu`, `--title` |
+| `controller` | `--type` (`controller`, `list`, `edit`), `--name`, `--view` (solo `controller`), `--fields`, `--default-fields`, `--menu`, `--title` |
+| `extension` | `--type` (`table`, `model`, `controller`, `xmlview`, `view`), `--name`, `--fields` (solo `table` y `xmlview`) |
+| `mod` | `--type` (`Calculator`, `SalesHeaderHTML`, `PurchasesHeaderHTML`, `SalesLineHTML`, `PurchasesLineHTML`, `SalesFooterHTML`, `PurchasesFooterHTML`) |
+| `worker` | `--name`, `--events` (`insert`, `update`, `save`, `delete`, `all`, separados por comas) con `--model`, y/o `--event` (evento personalizado) |
+| `migration`, `cronjob`, `test`, `view` | `--name` |
+| `api` | `--name`, `--endpoint` (empieza por `/api/3/`) |
+| `github-action` | `--type` (`all`, `test`, `release`; por defecto `all`) |
+| `github-run` | `--workflow` (archivo de `.github/workflows`) |
+
+Sin terminal, `--menu` vale `admin`, `--title` el nombre del modelo y las opciones sin valor (`--edit-controller`,
+`--view`...) que no se pasan se entienden como «no».
+
+### Formato de `--fields`
+
+Campos separados por comas, cada uno `nombre:tipo[(longitud)][!][*]`:
+
+| Parte | Significado |
+|---|---|
+| `nombre` | Empieza por letra minúscula; solo minúsculas, números y guiones bajos. No puede ser `action`, `activetab` ni `code` |
+| `tipo` | `serial`, `integer` (`int`), `float` (`double`), `boolean` (`bool`), `string` (`varchar`), `text`, `timestamp` (`datetime`), `date` o `time` |
+| `(longitud)` | Solo en `string`; por defecto 100 |
+| `!` | Campo obligatorio (`NOT NULL`) |
+| `*` | Clave primaria. Un `serial` siempre lo es |
+
+- Si no hay clave primaria, el primer campo pasa a serlo (salvo en `extension`, donde la tabla ya la tiene y no se
+  admite `serial` ni `*`).
+- Los campos numéricos no tienen máximo ni mínimo, y los `float` admiten decimales.
+- `--default-fields` añade delante los campos habituales: `id` (serial), `creation_date`, `last_update`, `nick`,
+  `last_nick` y `name`. Puede usarse solo o junto con `--fields`.
+
+Ejemplo: `--fields="codigo:string(20)*,nombre:string(100)!,precio:float,activo:boolean,alta:date"`.
+
 ## ⚡ Comandos disponibles
 
 ### 🛠️ Creación de plugins y componentes
@@ -262,6 +313,14 @@ fsmaker model
 # Configura campos con prompts interactivos
 # ¿Crear EditController? Si
 # ¿Crear ListController? Si
+```
+
+### Crear lo mismo sin preguntas
+```bash
+cd MiPlugin/
+fsmaker model -n --name=Cliente --table=clientes --default-fields --fields="email:string(100)!" --edit-controller --list-controller
+fsmaker worker -n --name=AvisoCliente --events=insert --model=Cliente
+fsmaker extension -n --type=table --name=clientes --fields="alias:string(50)"
 ```
 
 ### Actualizar código a nuevas versiones

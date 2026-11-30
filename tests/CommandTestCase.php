@@ -92,6 +92,25 @@ abstract class CommandTestCase extends TestCase
     }
 
     /**
+     * Ejecuta un comando de fsmaker sin preguntas (como sin terminal o con -n), con los datos en sus opciones.
+     *
+     * Si el comando intentase preguntar algo, el prompt recibiría una respuesta vacía de la cola y el test lo notaría.
+     *
+     * @param string $name Nombre del comando
+     * @param array<string, mixed> $options Opciones del comando, Ej: ['--name' => 'Cliente', '--list-controller' => true]
+     */
+    protected function runNonInteractive(string $name, array $options = []): CommandTester
+    {
+        self::$inputs = [];
+
+        $application = new Application();
+        $tester = new CommandTester($application->find($name));
+        $tester->execute($options, ['interactive' => false]);
+
+        return $tester;
+    }
+
+    /**
      * Borra recursivamente un directorio.
      */
     private function removeDirectory(string $dir): void

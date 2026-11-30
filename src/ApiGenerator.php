@@ -5,38 +5,30 @@
 
 namespace fsmaker;
 
+/**
+ * Genera un controlador de API personalizado (ApiController) y registra su ruta y su recurso en Init.php.
+ */
 class ApiGenerator
 {
-    public static function generate(): void
+    /**
+     * Crea Controller/{name}.php y registra el endpoint en Init.php.
+     *
+     * @param string $name Nombre del controlador de API
+     * @param string $endpoint Ruta de la API, debe empezar por /api/3/
+     * @return bool Si se ha creado el controlador
+     */
+    public static function generate(string $name, string $endpoint): bool
     {
         if (false === Utils::isPluginFolder()) {
             Utils::echo("* Esta no es la carpeta raíz del plugin.\n");
-            return;
+            return false;
         }
-
-        $name = Utils::prompt(
-            label: 'Nombre del controlador de API',
-            placeholder: 'Ej: CreateMultiInvoices',
-            hint: 'El nombre del controlador de API debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.',
-            regex: '/^[A-Z][a-zA-Z0-9_]*$/',
-            errorMessage: 'Inválido, debe empezar por mayúscula y solo puede contener letras, números y guiones bajos.'
-        );
 
         $file_path = 'Controller/' . $name . '.php';
-        if (empty($name)) {
-            return;
-        } elseif (file_exists($file_path)) {
+        if (file_exists($file_path)) {
             Utils::echo("* El controlador " . $name . " YA EXISTE.\n");
-            return;
+            return false;
         }
-
-        $endpoint = Utils::prompt(
-            label: 'Endpoint de la API',
-            placeholder: 'Ej: /api/3/create-multi-invoices',
-            hint: 'El nombre del endpoint de la API debe comenzar con /api/3/ y tener solo letras, números, guiones o barras.',
-            regex: '/^\/api\/3\/[a-zA-Z0-9_\/-]*$/',
-            errorMessage: 'Inválido, debe comenzar con /api/3/ y tener solo letras, números, guiones o barras.'
-        );
 
         $sample = file_get_contents(dirname(__DIR__, 1) . "/samples/ApiController.php.sample");
         $template = str_replace(['[[NAME_SPACE]]', '[[NAME]]'], [Utils::getNamespace(), $name], $sample);
@@ -58,5 +50,7 @@ class ApiGenerator
         if ($new_content) {
             InitEditor::setInitContent($new_content);
         }
+
+        return true;
     }
 }

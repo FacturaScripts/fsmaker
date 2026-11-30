@@ -8,6 +8,7 @@ namespace fsmaker\Command\View;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
@@ -18,13 +19,25 @@ use fsmaker\Utils;
 )]
 class ViewCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre de la vista (sin .html.twig, empieza por mayúscula)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePluginOrCore()) {
             return Command::FAILURE;
         }
 
-        $name = Utils::prompt(
+        $name = $this->askText(
+            input: $input,
+            option: 'name',
             label: 'Nombre de la vista',
             placeholder: 'Ej: MiVista',
             hint: 'El nombre debe empezar por mayúscula. Tendrá el formato "{NOMBRE}.html.twig"',

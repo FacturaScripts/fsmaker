@@ -8,18 +8,37 @@ namespace fsmaker\Command\Generator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
-use function Laravel\Prompts\select;
-
+/**
+ * Lanza con "gh workflow run" uno de los workflows de .github/workflows, indicado con --workflow o elegido de la lista.
+ */
 #[AsCommand(
     name: 'github-run',
     description: 'Ejecuta un workflow de GitHub Actions con gh workflow run'
 )]
 class GithubRunCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('workflow', null, InputOption::VALUE_REQUIRED, 'Archivo del workflow de .github/workflows a ejecutar (Ej: tests.yml)');
+    }
+
+    /**
+     * Ejecuta el workflow elegido.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $workflowsPath = Utils::getFolder() . DIRECTORY_SEPARATOR . '.github' . DIRECTORY_SEPARATOR . 'workflows';
@@ -39,11 +58,11 @@ class GithubRunCommand extends BaseCommand
             return Command::FAILURE;
         }
 
-        $workflowName = select(
+        $workflowName = $this->askChoice(
+            input: $input,
+            option: 'workflow',
             label: 'Selecciona el workflow a ejecutar',
-            options: array_combine($files, $files),
-            scroll: min(count($files), 10),
-            required: true
+            choices: array_combine($files, $files)
         );
 
         passthru('gh workflow run ' . escapeshellarg($workflowName), $exitCode);

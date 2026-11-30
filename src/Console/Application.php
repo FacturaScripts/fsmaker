@@ -28,6 +28,13 @@ class Application extends BaseApplication
 
     public function doRun(InputInterface $input, OutputInterface $output): int
     {
+        // sin terminal (agentes de IA, scripts, CI) no se puede preguntar nada: modo no interactivo.
+        // En Windows no se comprueba porque algunas consolas (Git Bash/mintty) no se detectan como terminal;
+        // allí se usa --no-interaction (-n).
+        if (PHP_OS_FAMILY !== 'Windows' && function_exists('stream_isatty') && false === @stream_isatty(STDIN)) {
+            $input->setInteractive(false);
+        }
+
         // Fix para windows (la librería prompt no lo soporta)
         Prompt::fallbackWhen(PHP_OS_FAMILY === 'Windows');
         // Prompt::fallbackWhen(true); // para tests
@@ -140,13 +147,17 @@ class Application extends BaseApplication
     }
 
     /**
-     * Esto es para definir solo las opciones existentes (en fsmaker no existen opciones)
+     * Define las opciones globales de fsmaker: --help y --no-interaction (-n).
+     *
+     * Con --no-interaction, o sin terminal, los comandos no preguntan nada: toman los datos de sus opciones y fallan
+     * indicando la opción que falta si no tienen alguno obligatorio.
      */
     protected function getDefaultInputDefinition(): InputDefinition
     {
         return new InputDefinition([
             new InputArgument('command', InputArgument::REQUIRED, 'The command to execute'),
             new InputOption('--help', '-h', InputOption::VALUE_NONE, 'Display help for the given command. When no command is given display help for the <info>list</info> command'),
+            new InputOption('--no-interaction', '-n', InputOption::VALUE_NONE, 'No hace ninguna pregunta: los datos se toman de las opciones del comando'),
         ]);
     }
 

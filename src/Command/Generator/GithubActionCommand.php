@@ -8,34 +8,56 @@ namespace fsmaker\Command\Generator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\FileGenerator;
 
-use function Laravel\Prompts\select;
-
+/**
+ * Crea los workflows de GitHub Actions del plugin: tests, release o ambos.
+ *
+ * El tipo se lee de --type o se pregunta; sin terminal o con -n, por defecto se crean todos.
+ */
 #[AsCommand(
     name: 'github-action',
     description: 'Gestiona archivos de GitHub Actions para el plugin'
 )]
 class GithubActionCommand extends BaseCommand
 {
+    /**
+     * Define las opciones del comando.
+     *
+     * @return void
+     */
+    protected function configure(): void
+    {
+        $this->addOption('type', null, InputOption::VALUE_REQUIRED, 'Acciones a crear: all, test o release. Por defecto: all');
+    }
+
+    /**
+     * Crea los workflows elegidos.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {
             return Command::FAILURE;
         }
 
-        $option = select(
+        $option = $this->askChoice(
+            input: $input,
+            option: 'type',
             label: 'Selecciona qué archivo(s) de GitHub Actions crear',
-            options: [
-                'all'     => '0 - Crear todas las acciones disponibles',
-                'test'    => '1 - Crear acción de tests',
+            choices: [
+                'all' => '0 - Crear todas las acciones disponibles',
+                'test' => '1 - Crear acción de tests',
                 'release' => '2 - Crear acción de release',
             ],
             default: 'all',
-            scroll: 3,
-            required: true
+            useDefaultWhenNotInteractive: true
         );
 
         switch ($option) {
