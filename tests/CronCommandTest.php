@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando cron, que crea Cron.php.
+ */
 class CronCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla si Cron.php ya existe.
+     */
     public function testFallaSiCronYaExiste(): void
     {
         $this->makePluginIni();
@@ -18,6 +24,9 @@ class CronCommandTest extends CommandTestCase
         $this->assertSame('<?php // existente', file_get_contents('Cron.php'));
     }
 
+    /**
+     * Crea Cron.php con el espacio de nombres del plugin.
+     */
     public function testGeneraCronPhp(): void
     {
         $this->makePluginIni();

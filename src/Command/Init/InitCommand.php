@@ -12,12 +12,22 @@ use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker init`: crea el archivo Init.php del plugin a partir de la plantilla; falla si ya existe.
+ */
 #[AsCommand(
     name: 'init',
     description: 'Crea un archivo Init.php para el plugin'
 )]
 class InitCommand extends BaseCommand
 {
+    /**
+     * Crea Init.php en la carpeta del plugin.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {

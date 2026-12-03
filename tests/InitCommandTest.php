@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando init, que crea Init.php.
+ */
 class InitCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla si Init.php ya existe.
+     */
     public function testFallaSiInitYaExiste(): void
     {
         $this->makePluginIni();
@@ -17,6 +23,9 @@ class InitCommandTest extends CommandTestCase
         $this->assertSame('<?php // existente', file_get_contents('Init.php'));
     }
 
+    /**
+     * Crea Init.php con el espacio de nombres del plugin.
+     */
     public function testGeneraInitPhp(): void
     {
         $this->makePluginIni();

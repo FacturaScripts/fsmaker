@@ -5,8 +5,15 @@
 
 namespace fsmaker;
 
+/**
+ * Genera los archivos auxiliares de un plugin o del core a partir de las plantillas de samples/:
+ * documentación, flujos de GitHub Actions, .gitignore y facturascripts.ini.
+ */
 final class FileGenerator
 {
+    /**
+     * Sufijo del mensaje que se muestra cuando un archivo se ha creado correctamente.
+     */
     const OK = " -> OK.\n";
 
     /**
@@ -59,6 +66,10 @@ final class FileGenerator
         }
     }
 
+    /**
+     * Crea .github/workflows/release.yml a partir de la plantilla; si ya existe lo reemplaza.
+     * Solo funciona en la carpeta raíz de un plugin.
+     */
     public static function createGithubActionRelease(): void
     {
         if (!Utils::isPluginFolder()) {
@@ -82,6 +93,10 @@ final class FileGenerator
         }
     }
 
+    /**
+     * Crea .github/workflows/tests.yml con el nombre del plugin; si ya existe no lo toca.
+     * Solo funciona en la carpeta raíz de un plugin.
+     */
     public static function createGithubActionTest(): void
     {
         if (!Utils::isPluginFolder()) {
@@ -113,6 +128,9 @@ final class FileGenerator
         }
     }
 
+    /**
+     * Crea .gitignore a partir de la plantilla si no existe.
+     */
     public static function createGitIgnore(): void
     {
         $fileName = '.gitignore';
@@ -126,6 +144,9 @@ final class FileGenerator
         Utils::echo('* ' . $fileName . self::OK);
     }
 
+    /**
+     * @param string $name Nombre del plugin
+     */
     public static function createIni(string $name): void
     {
         $fileName = "facturascripts.ini";

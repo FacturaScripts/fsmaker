@@ -13,6 +13,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker view`: crea una vista Twig (.html.twig) en View/ a partir de la plantilla.
+ */
 #[AsCommand(
     name: 'view',
     description: 'Crea una vista Twig en la carpeta View'
@@ -29,6 +32,13 @@ class ViewCommand extends BaseCommand
         $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre de la vista (sin .html.twig, empieza por mayúscula)');
     }
 
+    /**
+     * Crea la vista pedida por la opción --name o por el prompt.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePluginOrCore()) {

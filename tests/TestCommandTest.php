@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando test, que crea un test de PHPUnit en Test/main.
+ */
 class TestCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla en la carpeta del core.
+     */
     public function testFallaEnCarpetaCore(): void
     {
         // Carpeta core: existe Core/Translation y NO existe facturascripts.ini.
@@ -17,6 +23,9 @@ class TestCommandTest extends CommandTestCase
         $this->assertFileDoesNotExist('Test/main/AccountingPlanTest.php');
     }
 
+    /**
+     * Crea el test con su namespace y clase, y Test/main/install-plugins.txt con el nombre del plugin.
+     */
     public function testGeneraTestEInstallPlugins(): void
     {
         $this->makePluginIni();

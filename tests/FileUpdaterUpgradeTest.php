@@ -6,8 +6,14 @@ use fsmaker\FileUpdater;
 use fsmaker\Utils;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Tests de FileUpdater::upgradePhpFiles() y de las conversiones que hace sobre un plugin de ejemplo.
+ */
 class FileUpdaterUpgradeTest extends TestCase
 {
+    /**
+     * DataBaseWhere se convierte en las factory methods de Where según operador y operación.
+     */
     public function testUpgradeDataBaseWhere(): void
     {
         $originalDir = getcwd();
@@ -103,6 +109,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * Las llamadas $this->addButton() se convierten en $this->tab(vista)->addButton(), con el nombre de la vista como variable o como texto.
+     */
     public function testUpgradeAddButton(): void
     {
         $originalDir = getcwd();
@@ -168,6 +177,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * El import de JoinModel pasa de Core\Model\Base a Core\Template sin tocar otros imports.
+     */
     public function testUpgradeJoinModel(): void
     {
         $originalDir = getcwd();
@@ -230,6 +242,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * La firma de apply() y applyBefore() de los mods de ventas pasa a (SalesDocument &$model, array $formData): void y se quita User $user.
+     */
     public function testUpgradeSalesModSignature(): void
     {
         $originalDir = getcwd();
@@ -284,6 +299,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * Los argumentos con llamadas o arrays anidados se separan bien: loadFromCode() pasa a loadWhere() y all() recibe su cuarto parámetro.
+     */
     public function testUpgradeNestedCallArguments(): void
     {
         $originalDir = getcwd();
@@ -341,6 +359,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * Un número par de barras invertidas antes de una comilla no la escapa.
+     */
     public function testUpgradeDoubleBackslashBefore(): void
     {
         // número par de backslashes antes de comilla → la comilla cierra el string (no está escapada)
@@ -405,6 +426,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * Ejecutar la actualización dos veces no vuelve a modificar los archivos.
+     */
     public function testUpgradeFilesIsIdempotent(): void
     {
 
@@ -466,6 +490,9 @@ class FileUpdaterUpgradeTest extends TestCase
         }
     }
 
+    /**
+     * El import de RedirectResponse se actualiza sin confundirse con otras clases que contienen "Response".
+     */
     public function testUpgradeRedirectResponse(): void
     {
         // ResponseFactory contiene el prefijo "Response": sin búsqueda exacta confundiría el import

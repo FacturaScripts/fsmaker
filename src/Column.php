@@ -8,8 +8,19 @@ namespace fsmaker;
 
 use function Laravel\Prompts\select;
 
+/**
+ * Columna de una tabla de plugin definida por el usuario (nombre, tipo, longitud, límites, etc.).
+ * Sabe preguntar sus propiedades de forma interactiva o crearse desde una especificación y genera
+ * los fragmentos de código que dependen de ella: propiedad y métodos del modelo, columna y restricción
+ * del XML de la tabla y columna del XMLView.
+ */
 final class Column
 {
+    /**
+     * Nombres de campo que no se pueden usar porque chocan con parámetros reservados de los controladores.
+     * Lista separada por comas.
+     * @var string
+     */
     const FORBIDDEN_WORDS = 'action,activetab,code';
 
     /**
@@ -37,33 +48,36 @@ final class Column
      */
     const SPEC_DEFAULT_LENGTH = 100;
 
-    /** @var string */
+    /** @var string Alineación del campo en la vista: left, right, center o none */
     public $display = '';
 
-    /** @var int */
+    /** @var int Longitud de los campos de texto (character varying) */
     public $longitud = 0;
 
-    /** @var int */
+    /** @var int|null Valor máximo permitido; null si no se establece */
     public $maximo = 100;
 
-    /** @var int */
+    /** @var int|null Valor mínimo permitido; null si no se establece */
     public $minimo = 0;
 
-    /** @var string */
+    /** @var string Nombre del campo */
     public $nombre = '';
 
-    /** @var bool */
+    /** @var bool Si es la clave primaria */
     public $primary = false;
 
-    /** @var bool */
+    /** @var bool Si el campo es obligatorio (NOT NULL) */
     public $requerido = false;
 
-    /** @var float */
+    /** @var float|null Incremento; null si no se establece */
     public $step = 1;
 
-    /** @var string */
+    /** @var string Tipo de columna de la tabla (serial, integer, double precision, character varying...) */
     public $tipo = 'integer';
 
+    /**
+     * @param array $propiedades Valores iniciales indexados por nombre de propiedad; se ignoran los que no son propiedades de la clase
+     */
     public function __construct(array $propiedades = [])
     {
         foreach ($propiedades as $property => $value) {
@@ -73,6 +87,13 @@ final class Column
         }
     }
 
+    /**
+     * Pregunta al usuario el tipo del campo (y sus propiedades según el tipo) y los guarda en la columna.
+     * No admite serial si ya existe una clave primaria.
+     *
+     * @param Column[] $previous Columnas ya definidas, para impedir un segundo serial o clave primaria
+     * @param bool $existsPrimaryKey Si la tabla ya tiene clave primaria (por ejemplo, en extensiones)
+     */
     public function ask(array $previous, bool $existsPrimaryKey = false): void
     {
         while (true) {
@@ -122,6 +143,14 @@ final class Column
         }
     }
 
+    /**
+     * Pregunta de forma interactiva los campos de una tabla hasta que el usuario deja vacío el nombre.
+     * Ofrece añadir los campos habituales, devuelve los campos ordenados por nombre y, si no hay clave
+     * primaria, pide elegir una.
+     *
+     * @param bool $existsPrimaryKey Si la tabla ya tiene clave primaria (extensiones): no se ofrecen los campos habituales ni se pide clave primaria
+     * @return Column[]
+     */
     public static function askMulti(bool $existsPrimaryKey = false): array
     {
         $fields = [];
@@ -331,6 +360,10 @@ final class Column
         return implode(', ', array_keys(self::SPEC_TYPES));
     }
 
+    /**
+     * Devuelve la línea de código que inicializa este campo en el método clear() del modelo.
+     * @return string Código PHP con sangría, o cadena vacía si el tipo no necesita inicialización
+     */
     public function getModelClear(): string
     {
         if ($this->nombre === 'nick') {
@@ -361,6 +394,10 @@ final class Column
         }
     }
 
+    /**
+     * Devuelve la declaración de la propiedad del modelo, con su docblock @var.
+     * @return string Código PHP con sangría, o cadena vacía si el tipo no está soportado
+     */
     public function getModelProperty(): string
     {
         switch ($this->tipo) {
@@ -390,6 +427,10 @@ final class Column
         }
     }
 
+    /**
+     * Devuelve el código que actualiza este campo antes de guardar (solo last_update y last_nick).
+     * @return string Código PHP con sangría, o cadena vacía si el campo no lo necesita
+     */
     public function getModelSaveUpdate(): string
     {
         if ($this->nombre === 'last_update') {
@@ -403,6 +444,11 @@ final class Column
         return '';
     }
 
+    /**
+     * Devuelve el código que normaliza este campo en el método test() del modelo: fecha y usuario de
+     * creación por defecto, y limpieza de HTML en los textos.
+     * @return string Código PHP con sangría, o cadena vacía si el campo no lo necesita
+     */
     public function getModelTest(): string
     {
         if ($this->nombre === 'creation_date') {
@@ -427,6 +473,10 @@ final class Column
         }
     }
 
+    /**
+     * Devuelve el bloque <column> de este campo para el XML de la tabla.
+     * @return string
+     */
     public function getTableXmlColumn(): string
     {
         $return = "    <column>\n"
@@ -447,6 +497,13 @@ final class Column
         return $return;
     }
 
+    /**
+     * Devuelve el bloque <constraint> de este campo para el XML de la tabla: la clave primaria o, para campos
+     * con nombre conocido (codcliente, codproveedor, codserie, idcontacto, nick...), la clave ajena correspondiente.
+     *
+     * @param string $table_name Nombre de la tabla
+     * @return string XML con sangría, o cadena vacía si el campo no lleva restricción
+     */
     public function getTableXmlConstraint(string $table_name): string
     {
         if ($this->primary) {
@@ -495,6 +552,13 @@ final class Column
         return '';
     }
 
+    /**
+     * Devuelve el bloque <column> de este campo para un XMLView, con el widget adecuado a su nombre o tipo.
+     *
+     * @param int $tabs Espacios de sangría del bloque
+     * @param int $order Valor del atributo order de la columna
+     * @return string
+     */
     public function getXMLViewColumn(int $tabs = 4, int $order = 100): string
     {
         $name = str_replace('_', '-', $this->nombre);
@@ -588,6 +652,9 @@ final class Column
         }
     }
 
+    /**
+     * Pregunta la alineación del campo en la vista (izquierda, derecha, centro u oculto).
+     */
     private function askDisplay(): void
     {
         $this->display = select(
@@ -605,6 +672,9 @@ final class Column
         );
     }
 
+    /**
+     * Pregunta la longitud de un campo de texto; si no es válida usa 30.
+     */
     private function askLongitud(): void
     {
         $long = (int)Utils::prompt(
@@ -625,6 +695,9 @@ final class Column
         $this->longitud = 30;
     }
 
+    /**
+     * Pregunta el valor máximo permitido; si se deja vacío o no es numérico queda en null.
+     */
     private function askMaximo(): void
     {
         $max = Utils::prompt(
@@ -641,6 +714,9 @@ final class Column
         $this->maximo = null;
     }
 
+    /**
+     * Pregunta el valor mínimo permitido; si se deja vacío o no es numérico queda en null.
+     */
     private function askMinimo(): void
     {
         $min = Utils::prompt(
@@ -657,6 +733,12 @@ final class Column
         $this->minimo = null;
     }
 
+    /**
+     * Pide elegir qué campo es la clave primaria cuando no hay ninguna (ni serial), y lo marca como
+     * clave primaria y obligatorio.
+     *
+     * @param Column[] $fields Campos de la tabla (se modifica el elegido)
+     */
     private static function askPrimaryKey(array &$fields): void
     {
         // si hay un campo serial o primary key, terminamos
@@ -693,6 +775,9 @@ final class Column
         }
     }
 
+    /**
+     * Pregunta si el campo es obligatorio.
+     */
     private function askRequerido(): void
     {
         do {
@@ -701,6 +786,9 @@ final class Column
         } while ($requerido !== 'si' && $requerido !== 'no');
     }
 
+    /**
+     * Pregunta el incremento del campo numérico; si se deja vacío o no es numérico queda en null.
+     */
     private function askStep(): void
     {
         $step = Utils::prompt(
@@ -717,6 +805,12 @@ final class Column
         $this->step = null;
     }
 
+    /**
+     * Asigna el tipo según la opción elegida en ask() y pregunta las propiedades que dependen de él
+     * (límites, longitud, obligatorio y alineación). Un serial es siempre clave primaria y obligatorio.
+     *
+     * @param int $type Opción elegida: 1 serial, 2 integer, 3 float, 4 boolean, 5 character varying, 6 text, 7 timestamp, 8 date, 9 time
+     */
     private function setType(int $type): void
     {
         switch ($type) {

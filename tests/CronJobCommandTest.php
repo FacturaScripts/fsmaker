@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando cronjob, que crea un CronJob y lo registra en Cron.php.
+ */
 class CronJobCommandTest extends CommandTestCase
 {
+    /**
+     * Si Cron.php ya existe, lo actualiza con el nuevo CronJob.
+     */
     public function testActualizaCronPhpExistente(): void
     {
         $this->makePluginIni();
@@ -24,6 +30,9 @@ class CronJobCommandTest extends CommandTestCase
         $this->assertStringContainsString('$this->job(OtroJob::JOB_NAME)', $cron);
     }
 
+    /**
+     * El comando falla si el CronJob ya existe.
+     */
     public function testFallaSiCronJobYaExiste(): void
     {
         $this->makePluginIni();
@@ -36,6 +45,9 @@ class CronJobCommandTest extends CommandTestCase
         $this->assertSame('<?php // existente', file_get_contents('CronJob/MiCronJob.php'));
     }
 
+    /**
+     * Crea el CronJob y, si no existía, también Cron.php.
+     */
     public function testGeneraCronJobYCreaCronPhp(): void
     {
         $this->makePluginIni();

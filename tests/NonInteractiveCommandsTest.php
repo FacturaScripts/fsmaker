@@ -13,6 +13,9 @@ use Symfony\Component\Console\Tester\ApplicationTester;
  */
 final class NonInteractiveCommandsTest extends CommandTestCase
 {
+    /**
+     * El modelo se crea con su tabla, sus campos y los controladores y XMLViews pedidos.
+     */
     public function testModelConControladores(): void
     {
         $this->makePluginIni();
@@ -45,6 +48,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString('<widget type="number" fieldname="importe"/>', file_get_contents('XMLView/EditCliente.xml'));
     }
 
+    /**
+     * Sin las opciones de controladores, solo se crean el modelo y la tabla.
+     */
     public function testModelSinControladoresPorDefecto(): void
     {
         $this->makePluginIni();
@@ -57,6 +63,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Controller/EditNota.php');
     }
 
+    /**
+     * Sin --fields falla y no crea ningún archivo.
+     */
     public function testModelSinCamposFallaSinCrearNada(): void
     {
         $this->makePluginIni();
@@ -68,6 +77,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Table/otros.xml');
     }
 
+    /**
+     * Un campo no válido en --fields hace fallar el comando.
+     */
     public function testModelConCampoNoValidoFalla(): void
     {
         $this->makePluginIni();
@@ -78,6 +90,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Model/Otro.php');
     }
 
+    /**
+     * Sin --table el comando falla.
+     */
     public function testModelSinTablaFalla(): void
     {
         $this->makePluginIni();
@@ -88,6 +103,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Model/Otro.php');
     }
 
+    /**
+     * Un nombre de modelo no válido hace fallar el comando.
+     */
     public function testModelConNombreNoValidoFalla(): void
     {
         $this->makePluginIni();
@@ -98,6 +116,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Model/otro.php');
     }
 
+    /**
+     * Un título con comillas hace fallar el comando para no romper el código generado.
+     */
     public function testModelConTituloConComillasFalla(): void
     {
         $this->makePluginIni();
@@ -114,6 +135,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Controller/ListOtro.php');
     }
 
+    /**
+     * El controlador básico se crea con su vista Twig.
+     */
     public function testControllerBasicoConVista(): void
     {
         $this->makePluginIni();
@@ -125,6 +149,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileExists('View/Panel.html.twig');
     }
 
+    /**
+     * Se crean los ListController y EditController con sus XMLViews.
+     */
     public function testControllerListYEdit(): void
     {
         $this->makePluginIni();
@@ -142,6 +169,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertSame(Command::FAILURE, $again->getStatusCode());
     }
 
+    /**
+     * Sin tipo o con un tipo no válido el comando falla.
+     */
     public function testControllerSinTipoOConTipoNoValidoFalla(): void
     {
         $this->makePluginIni();
@@ -151,6 +181,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Controller/Panel.php');
     }
 
+    /**
+     * Se crean las extensiones de tabla y de XMLView.
+     */
     public function testExtensionDeTablaYXMLView(): void
     {
         $this->makePluginIni();
@@ -168,6 +201,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileExists('Extension/XMLView/EditCliente.xml');
     }
 
+    /**
+     * Una extensión de tabla no admite definir clave primaria.
+     */
     public function testExtensionDeTablaConClavePrimariaFalla(): void
     {
         $this->makePluginIni();
@@ -178,6 +214,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Extension/Table/clientes.xml');
     }
 
+    /**
+     * La extensión de modelo se registra en Init.php.
+     */
     public function testExtensionDeModeloSeCargaEnInit(): void
     {
         $this->makePluginIni();
@@ -190,6 +229,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString('new Extension\Model\Cliente()', file_get_contents('Init.php'));
     }
 
+    /**
+     * Se crea el mod salesLineHTML y se registra en Init.php.
+     */
     public function testMod(): void
     {
         $this->makePluginIni();
@@ -202,6 +244,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString('SalesLineHTML::addMod(new Mod\SalesLineHTMLMod());', file_get_contents('Init.php'));
     }
 
+    /**
+     * El worker se crea escuchando eventos de un modelo y se registra.
+     */
     public function testWorkerConEventosDeModelo(): void
     {
         $this->makePluginIni();
@@ -215,6 +260,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString("WorkQueue::addWorker('Aviso', 'Model.FacturaCliente.*');", $init);
     }
 
+    /**
+     * El worker se crea escuchando un evento personalizado.
+     */
     public function testWorkerConEventoPersonalizado(): void
     {
         $this->makePluginIni();
@@ -226,6 +274,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString("WorkQueue::addWorker('Otro', 'Mi.Evento');", file_get_contents('Init.php'));
     }
 
+    /**
+     * Sin eventos, sin modelo o con eventos no válidos, falla y no crea nada.
+     */
     public function testWorkerSinEventosOSinModeloFallaSinCrearNada(): void
     {
         $this->makePluginIni();
@@ -237,6 +288,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Worker/Aviso.php');
     }
 
+    /**
+     * Migration, cronjob, test, view y api se crean con solo su nombre (y el endpoint en api) y fallan si faltan o no son válidos.
+     */
     public function testComandosQueSoloPidenNombre(): void
     {
         $this->makePluginIni();
@@ -261,6 +315,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileDoesNotExist('Controller/Otra.php');
     }
 
+    /**
+     * El comando plugin crea la estructura del plugin sin preguntar.
+     */
     public function testPlugin(): void
     {
         $tester = $this->runNonInteractive('plugin', ['--name' => 'MiPlugin']);
@@ -270,6 +327,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertFileExists($this->testDir . '/MiPlugin/Init.php');
     }
 
+    /**
+     * github-action crea todos los flujos si no se indica el tipo.
+     */
     public function testGithubActionCreaTodasPorDefecto(): void
     {
         $this->makePluginIni();
@@ -281,6 +341,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertCount(2, glob('.github/workflows/*.yml'));
     }
 
+    /**
+     * La ayuda de un comando muestra sus opciones y help lista los comandos.
+     */
     public function testAyudaDeUnComandoMuestraSusOpciones(): void
     {
         $application = new Application();
@@ -294,6 +357,9 @@ final class NonInteractiveCommandsTest extends CommandTestCase
         $this->assertStringContainsString('Available commands', $tester->getDisplay());
     }
 
+    /**
+     * Con -n, aunque la entrada sea interactiva, el comando falla indicando la opción que falta.
+     */
     public function testOpcionNoInteraction(): void
     {
         $this->makePluginIni();

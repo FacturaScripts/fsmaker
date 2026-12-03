@@ -13,6 +13,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker test`: crea un test de PHPUnit en Test/main a partir de la plantilla.
+ */
 #[AsCommand(
     name: 'test',
     description: 'Crea un nuevo test para el plugin'
@@ -29,6 +32,13 @@ class TestCommand extends BaseCommand
         $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del test (empieza por mayúscula y termina en Test)');
     }
 
+    /**
+     * Crea el test pedido por la opción --name o por el prompt.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (Utils::isCoreFolder() || false === Utils::isPluginFolder()) {

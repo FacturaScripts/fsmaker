@@ -13,6 +13,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker cronjob`: crea un CronJob en CronJob/ y lo registra en Cron.php (que crea si no existe).
+ */
 #[AsCommand(
     name: 'cronjob',
     description: 'Crea un nuevo CronJob y lo registra en Cron.php'
@@ -29,6 +32,13 @@ class CronJobCommand extends BaseCommand
         $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del CronJob (empieza por mayúscula)');
     }
 
+    /**
+     * Crea el CronJob pedido por la opción --name o por el prompt y lo añade a Cron.php.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {
@@ -72,6 +82,11 @@ class CronJobCommand extends BaseCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * Crea Cron.php a partir de la plantilla si no existe.
+     *
+     * @param string $name Nombre del plugin
+     */
     private function createCron(string $name): void
     {
         $fileName = "Cron.php";
@@ -87,6 +102,11 @@ class CronJobCommand extends BaseCommand
         Utils::echo('* ' . $fileName . " -> OK.\n");
     }
 
+    /**
+     * Añade el nuevo CronJob al método run() de Cron.php (ejecución diaria a las 8) y su use.
+     *
+     * @param string $name Nombre de la clase del CronJob
+     */
     private function updateCron(string $name): void
     {
         $fileStr = file_get_contents('Cron.php');

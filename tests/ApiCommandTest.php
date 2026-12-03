@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando api: generación del controlador de API y registro de su ruta en Init.php.
+ */
 class ApiCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla si la carpeta no es un plugin.
+     */
     public function testFallaFueraDePlugin(): void
     {
         // Sin facturascripts.ini no es la raíz de un plugin.
@@ -15,6 +21,9 @@ class ApiCommandTest extends CommandTestCase
         $this->assertFileDoesNotExist('Controller/MiApi.php');
     }
 
+    /**
+     * Crea el controlador de API y añade a Init.php su ruta y su recurso.
+     */
     public function testGeneraControladorYActualizaInit(): void
     {
         $this->makePluginIni();

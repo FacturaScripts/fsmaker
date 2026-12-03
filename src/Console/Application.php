@@ -18,14 +18,30 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+/**
+ * Aplicación de consola de fsmaker. Registra todos los comandos, define las opciones globales y adapta los
+ * prompts de Laravel (texto, selección y selección múltiple) para que funcionen con Symfony Console cuando
+ * no hay terminal interactiva o en Windows.
+ */
 class Application extends BaseApplication
 {
+    /**
+     * Crea la aplicación con su nombre y versión y registra los comandos.
+     */
     public function __construct()
     {
         parent::__construct('fsmaker', '2.4.0');
         $this->addCommands($this->getCommands());
     }
 
+    /**
+     * Configura el modo no interactivo (sin terminal), los prompts alternativos y ejecuta el comando.
+     * En Windows no se detecta la falta de terminal: se usa --no-interaction (-n).
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida del comando
+     */
     public function doRun(InputInterface $input, OutputInterface $output): int
     {
         // sin terminal (agentes de IA, scripts, CI) no se puede preguntar nada: modo no interactivo.
@@ -161,6 +177,11 @@ class Application extends BaseApplication
         ]);
     }
 
+    /**
+     * Devuelve todos los comandos disponibles en fsmaker.
+     *
+     * @return \Symfony\Component\Console\Command\Command[]
+     */
     private function getCommands(): array
     {
         return [

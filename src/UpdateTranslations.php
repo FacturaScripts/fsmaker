@@ -5,11 +5,26 @@
 
 namespace fsmaker;
 
+/**
+ * Crea y descarga los archivos de traducción (JSON) de un plugin o del core desde facturascripts.com.
+ */
 class UpdateTranslations
 {
+    /**
+     * URL que devuelve en JSON la lista de idiomas publicados en facturascripts.com.
+     */
     const LANGUAGES_URL = 'https://facturascripts.com/traducciones?action=json-languages';
+    /**
+     * Lista fija de códigos de idioma, usada cuando no se puede obtener la lista de facturascripts.com.
+     */
     const TRANSLATIONS = 'ca_ES,cs_CZ,de_DE,en_EN,es_AR,es_CL,es_CO,es_CR,es_DO,es_EC,es_ES,es_GT,es_MX,es_PA,es_PE,es_UY,eu_ES,fr_FR,gl_ES,it_IT,pl_PL,pt_BR,pt_PT,tr_TR,va_ES';
 
+    /**
+     * Crea en la carpeta {nombre}/Translation un JSON mínimo por cada idioma de la lista fija TRANSLATIONS.
+     * La carpeta {nombre}/Translation debe existir ya.
+     *
+     * @param string $name Nombre del plugin (y de la carpeta que contiene Translation)
+     */
     public static function create(string $name): void
     {
         foreach (explode(',', self::TRANSLATIONS) as $filename) {
@@ -24,6 +39,9 @@ class UpdateTranslations
     /**
      * Devuelve los códigos de idioma publicados en facturascripts.com.
      * Si la petición falla o la respuesta no es válida, usa la lista fija TRANSLATIONS.
+     *
+     * @param string $url URL de la que obtener el JSON con los idiomas
+     * @return string[] Códigos de idioma
      */
     public static function getLanguages(string $url = self::LANGUAGES_URL): array
     {
@@ -40,6 +58,9 @@ class UpdateTranslations
     /**
      * Extrae los códigos de idioma del JSON {"ca_ES": "Catalán (España)", ...}.
      * Devuelve un array vacío si el JSON no es un objeto válido.
+     *
+     * @param string|false $json Respuesta de la petición, o false si ha fallado
+     * @return string[] Códigos de idioma válidos
      */
     public static function parseLanguages(string|false $json): array
     {
@@ -61,6 +82,10 @@ class UpdateTranslations
         return $languages;
     }
 
+    /**
+     * Descarga de facturascripts.com los archivos de traducción del plugin o del core actual y los guarda en
+     * Translation/ (o Core/Translation/). Espera medio segundo entre peticiones y no escribe los JSON vacíos.
+     */
     public static function run(): void
     {
         if (Utils::isPluginFolder()) {

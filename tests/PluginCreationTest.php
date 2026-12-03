@@ -5,11 +5,25 @@ namespace fsmaker\Tests;
 use PHPUnit\Framework\TestCase;
 use fsmaker\Utils;
 
+/**
+ * Tests básicos sobre la creación de plugins (estructura esperada y validación del nombre).
+ */
 class PluginCreationTest extends TestCase
 {
+    /**
+     * Directorio temporal donde se ejecuta el test.
+     * @var string
+     */
     private string $testDir;
+    /**
+     * Directorio de trabajo original, para restaurarlo al terminar.
+     * @var string
+     */
     private string $originalDir;
 
+    /**
+     * Crea el directorio temporal, entra en él, activa el modo silencioso y define readline() si no existe.
+     */
     protected function setUp(): void
     {
         $this->originalDir = getcwd();
@@ -22,12 +36,21 @@ class PluginCreationTest extends TestCase
         
         // Mock global functions if needed
         if (!function_exists('readline')) {
+            /**
+             * Sustituto de readline() para los tests: devuelve siempre un nombre de plugin fijo.
+             *
+             * @param string $prompt Texto del prompt (se ignora)
+             * @return string
+             */
             function readline($prompt) {
                 return 'TestPlugin';
             }
         }
     }
 
+    /**
+     * Restaura el directorio original y borra el temporal.
+     */
     protected function tearDown(): void
     {
         chdir($this->originalDir);
@@ -37,6 +60,11 @@ class PluginCreationTest extends TestCase
         Utils::setSilent(false);
     }
 
+    /**
+     * Borra recursivamente un directorio.
+     *
+     * @param string $dir Ruta del directorio
+     */
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {
@@ -55,6 +83,9 @@ class PluginCreationTest extends TestCase
         rmdir($dir);
     }
 
+    /**
+     * Comprueba que existen las clases principales de la aplicación de consola.
+     */
     public function testSymfonyConsoleCommandsExist(): void
     {
         // Test that the main Symfony Console application exists
@@ -63,6 +94,9 @@ class PluginCreationTest extends TestCase
         $this->assertTrue(class_exists('fsmaker\Command\Plugin\PluginCommand'));
     }
 
+    /**
+     * Comprueba la lista de carpetas que debe tener un plugin.
+     */
     public function testCreatePluginActionCreatesDirectoryStructure(): void
     {
         // Test the expected directory structure for plugin creation
@@ -82,6 +116,9 @@ class PluginCreationTest extends TestCase
         $this->assertContains('Test/main', $expectedFolders);
     }
 
+    /**
+     * El nombre del plugin debe empezar por mayúscula y no tener espacios.
+     */
     public function testPluginNameValidation(): void
     {
         // Test that plugin names must start with uppercase letter
@@ -91,6 +128,9 @@ class PluginCreationTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^[A-Z][a-zA-Z0-9_]*$/', 'Test Plugin');
     }
 
+    /**
+     * Comprueba los archivos que impiden crear un plugin en la carpeta.
+     */
     public function testCannotCreatePluginInExistingProject(): void
     {
         // Create files that would prevent plugin creation
@@ -103,6 +143,9 @@ class PluginCreationTest extends TestCase
         $this->assertTrue(file_exists($this->testDir . '/facturascripts.ini'));
     }
 
+    /**
+     * Comprueba la lista de archivos que debe generar la creación del plugin.
+     */
     public function testPluginCreationGeneratesRequiredFiles(): void
     {
         $pluginName = 'TestPlugin';
@@ -120,6 +163,9 @@ class PluginCreationTest extends TestCase
         }
     }
 
+    /**
+     * Comprueba que Utils tiene los métodos usados al crear un plugin.
+     */
     public function testUtilsHelperMethods(): void
     {
         // Test Utils methods that are used in plugin creation

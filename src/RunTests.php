@@ -10,6 +10,9 @@ use Exception;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+/**
+ * Ejecuta los tests de un plugin con PHPUnit usando una instalación existente de FacturaScripts.
+ */
 class RunTests
 {
     /**

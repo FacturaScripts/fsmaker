@@ -19,10 +19,20 @@ use ErrorException;
  */
 class InitEditor
 {
+    /**
+     * Sufijo del mensaje que se muestra cuando Init.php se ha guardado correctamente.
+     */
     const OK = " -> OK.\n";
 
+    /**
+     * Ruta del archivo Init.php del plugin, relativa a la carpeta actual.
+     */
     private static $INIT_PATH = 'Init.php';
 
+    /**
+     * Lee el contenido de Init.php.
+     * @return string Contenido, o cadena vacía si no se puede leer
+     */
     public static function getInitContent(): string
     {
         $contents = @file_get_contents(self::$INIT_PATH);
@@ -30,6 +40,10 @@ class InitEditor
         return $contents ? $contents : '';
     }
 
+    /**
+     * Sobrescribe Init.php con el contenido indicado.
+     * @param string $content Nuevo contenido completo
+     */
     public static function setInitContent(string $content): void
     {
         file_put_contents(self::$INIT_PATH, $content);
@@ -39,8 +53,8 @@ class InitEditor
     /**
      * Se encarga de agregar un módulo (use) que le indiques si este no existe dentro.
      * Lo que realiza internamente es buscar el último `use` que encuentre y colocarlo debajo.
-     * @param string $useInstruction
-     * @return ?string
+     * @param string $useInstruction Instrucción completa, por ejemplo `use FacturaScripts\Core\Kernel;`
+     * @return ?string Contenido modificado de Init.php, o null si el use ya existe
      */
     public static function addUse(string $useInstruction): ?string
     {
@@ -66,10 +80,10 @@ class InitEditor
     /**
      * Devuelve el contenido del fichero agregandole la linea introducida por `str` a la función indicada. Si quieres agregarla solo si no existe puedes colocar a true `checkIfNotExists`
      *  - Esta función si que escribe comentarios en la terminal
-     * @param string $functionName
-     * @param string $instructionStr
+     * @param string $functionName Nombre de la función de Init.php (sin paréntesis)
+     * @param string $instructionStr Código a añadir al final del cuerpo de la función
      * @param bool $checkIfNotExists revisa si existe esa linea de código
-     * @return ?string Si no ha sido exitosa la operación devuelve false si no pues el string modificado
+     * @return ?string Si la operación no tiene éxito devuelve null; si no, el contenido modificado de Init.php
      */
     public static function addToFunction(string $functionName, string $instructionStr, bool $checkIfNotExists = false): ?string
     {
@@ -123,9 +137,9 @@ class InitEditor
     /**
      * Devuelve el contenido del fichero agregandole la linea introducida por `str` a la función `init`. Si quieres agregarla solo si no existe puedes colocar a true `checkIfNotExists`
      *  - Esta función si que escribe comentarios en la terminal
-     * @param string $instructionStr
+     * @param string $instructionStr Código a añadir al final del cuerpo de init()
      * @param bool $checkIfNotExists revisa si existe esa linea de código
-     * @return ?string Si no ha sido exitosa la operación devuelve false si no pues el string modificado
+     * @return ?string Si la operación no tiene éxito devuelve null; si no, el contenido modificado de Init.php
      */
     public static function addToInitFunction(string $instructionStr, bool $checkIfNotExists = false): ?string
     {
@@ -134,7 +148,7 @@ class InitEditor
 
     /**
      * Esta función analiza el fichero y detecta si está correcto y se puede agregar funciones. Devuelve información útil.
-     * @param string $functionName
+     * @param string $functionName Nombre de la función a buscar en Init.php
      * @return array {isValid: bool, info: string|array}
      */
     public static function detectValidFunction(string $functionName): array

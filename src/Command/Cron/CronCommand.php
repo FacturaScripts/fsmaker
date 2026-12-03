@@ -12,12 +12,22 @@ use Symfony\Component\Console\Output\OutputInterface;
 use fsmaker\Console\BaseCommand;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker cron`: crea el archivo Cron.php del plugin a partir de la plantilla; falla si ya existe.
+ */
 #[AsCommand(
     name: 'cron',
     description: 'Crea un archivo Cron.php para el plugin'
 )]
 class CronCommand extends BaseCommand
 {
+    /**
+     * Crea Cron.php en la carpeta del plugin o del core.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePluginOrCore()) {

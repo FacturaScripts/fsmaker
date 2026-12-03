@@ -5,11 +5,25 @@ namespace fsmaker\Tests;
 use PHPUnit\Framework\TestCase;
 use fsmaker\Utils;
 
+/**
+ * Tests de extremo a extremo de la creación de un plugin con las clases de fsmaker.
+ */
 class EndToEndPluginTest extends TestCase
 {
+    /**
+     * Directorio temporal donde se ejecuta el test.
+     * @var string
+     */
     private string $testDir;
+    /**
+     * Directorio de trabajo original, para restaurarlo al terminar.
+     * @var string
+     */
     private string $originalDir;
 
+    /**
+     * Crea el directorio temporal, entra en él y activa el modo silencioso.
+     */
     protected function setUp(): void
     {
         $this->originalDir = getcwd();
@@ -21,6 +35,9 @@ class EndToEndPluginTest extends TestCase
         Utils::setSilent(true);
     }
 
+    /**
+     * Restaura el directorio original y borra el temporal.
+     */
     protected function tearDown(): void
     {
         chdir($this->originalDir);
@@ -30,6 +47,11 @@ class EndToEndPluginTest extends TestCase
         Utils::setSilent(false);
     }
 
+    /**
+     * Borra recursivamente un directorio.
+     *
+     * @param string $dir Ruta del directorio
+     */
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {
@@ -48,6 +70,9 @@ class EndToEndPluginTest extends TestCase
         rmdir($dir);
     }
 
+    /**
+     * Simula el proceso completo de creación de un plugin y comprueba sus carpetas y archivos.
+     */
     public function testFullPluginCreationProcess(): void
     {
         // Test the complete plugin creation process
@@ -132,6 +157,9 @@ class EndToEndPluginTest extends TestCase
         $this->assertStringContainsString("namespace FacturaScripts\\Plugins\\$pluginName", $initFileContent);
     }
 
+    /**
+     * Comprueba que .git, .gitignore o facturascripts.ini impiden crear un plugin en la carpeta.
+     */
     public function testPluginValidationChecks(): void
     {
         // Test various validation scenarios that fsmaker should handle
@@ -159,6 +187,9 @@ class EndToEndPluginTest extends TestCase
         $this->assertFalse($shouldPreventCreation);
     }
 
+    /**
+     * Comprueba la expresión regular de los nombres de plugin válidos.
+     */
     public function testPluginNameValidationRegex(): void
     {
         // Test the plugin name validation regex used in fsmaker

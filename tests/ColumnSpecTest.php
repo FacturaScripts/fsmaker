@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class ColumnSpecTest extends TestCase
 {
+    /**
+     * Los campos se crean en el orden indicado con el tipo, la clave primaria y la obligatoriedad correctos.
+     */
     public function testCreaLosCamposEnOrdenConSusTipos(): void
     {
         $fields = Column::fromSpec('id:serial, nombre:string(50)!, importe:float, activo:bool, fecha:date, alta:datetime');
@@ -32,6 +35,9 @@ final class ColumnSpecTest extends TestCase
         $this->assertFalse($fields[2]->requerido);
     }
 
+    /**
+     * Los campos numéricos no tienen máximo ni mínimo y los float admiten decimales.
+     */
     public function testLosNumerosNoTienenLimitesYLosFloatAdmitenDecimales(): void
     {
         [$importe, $cantidad] = Column::fromSpec('importe:float,cantidad:integer');
@@ -46,6 +52,9 @@ final class ColumnSpecTest extends TestCase
         $this->assertSame(1, $cantidad->step);
     }
 
+    /**
+     * Un string sin longitud usa Column::SPEC_DEFAULT_LENGTH.
+     */
     public function testStringSinLongitudUsaLaPredeterminada(): void
     {
         [$codigo] = Column::fromSpec('codigo:string*');
@@ -54,6 +63,9 @@ final class ColumnSpecTest extends TestCase
         $this->assertTrue($codigo->primary);
     }
 
+    /**
+     * Sin clave primaria indicada, el primer campo pasa a serlo.
+     */
     public function testSinClavePrimariaElPrimerCampoLoEs(): void
     {
         $fields = Column::fromSpec('codigo:string(10),nombre:string');
@@ -63,6 +75,9 @@ final class ColumnSpecTest extends TestCase
         $this->assertFalse($fields[1]->primary);
     }
 
+    /**
+     * Con los campos habituales, estos van delante de los indicados.
+     */
     public function testCamposHabitualesVanDelante(): void
     {
         $fields = Column::fromSpec('importe:float', false, true);
@@ -74,11 +89,17 @@ final class ColumnSpecTest extends TestCase
         $this->assertCount(1, array_filter($fields, fn($f) => $f->primary));
     }
 
+    /**
+     * Se pueden pedir solo los campos habituales con una especificación vacía.
+     */
     public function testCamposHabitualesSinMasCampos(): void
     {
         $this->assertCount(6, Column::fromSpec('', false, true));
     }
 
+    /**
+     * En extensiones (la tabla ya tiene clave primaria) no se fuerza ninguna.
+     */
     public function testEnExtensionesNoSeFuerzaClavePrimaria(): void
     {
         $fields = Column::fromSpec('alias:string(20)', true);
@@ -98,6 +119,11 @@ final class ColumnSpecTest extends TestCase
         Column::fromSpec($spec, $existsPrimaryKey);
     }
 
+    /**
+     * Proveedor de datos: especificaciones no válidas, si es extensión y fragmento del mensaje de error esperado.
+     *
+     * @return array<string, array{0: string, 1: bool, 2: string}>
+     */
     public static function invalidSpecs(): array
     {
         return [

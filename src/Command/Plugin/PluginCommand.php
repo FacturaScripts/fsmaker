@@ -15,6 +15,9 @@ use fsmaker\FileGenerator;
 use fsmaker\UpdateTranslations;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker plugin`: crea la estructura básica de un nuevo plugin: carpetas, traducciones, facturascripts.ini, .gitignore, documentación, Cron.php e Init.php.
+ */
 #[AsCommand(
     name: 'plugin',
     description: 'Crea la estructura básica de un nuevo plugin'
@@ -31,6 +34,13 @@ class PluginCommand extends BaseCommand
         $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre del plugin (empieza por mayúscula, sin espacios)');
     }
 
+    /**
+     * Crea la carpeta del plugin y sus archivos básicos; falla si la carpeta actual ya es un proyecto o el plugin ya existe.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (file_exists('.git') || file_exists('.gitignore') || file_exists('facturascripts.ini')) {
@@ -78,6 +88,11 @@ class PluginCommand extends BaseCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * Crea Cron.php del plugin a partir de la plantilla si no existe.
+     *
+     * @param string $name Nombre del plugin
+     */
     private function createCron(string $name): void
     {
         $fileName = "Cron.php";
@@ -93,6 +108,9 @@ class PluginCommand extends BaseCommand
         Utils::echo('* ' . $fileName . " -> OK.\n");
     }
 
+    /**
+     * Crea Init.php del plugin a partir de la plantilla si no existe.
+     */
     private function createInit(): void
     {
         $fileName = "Init.php";

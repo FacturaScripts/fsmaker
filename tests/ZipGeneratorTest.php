@@ -40,6 +40,9 @@ final class ZipGeneratorTest extends CommandTestCase
         return $entries;
     }
 
+    /**
+     * El ZIP contiene los archivos del plugin dentro de la carpeta con su nombre.
+     */
     public function testZipContainsPluginFilesUnderPluginFolder(): void
     {
         $this->makePlugin();
@@ -51,6 +54,9 @@ final class ZipGeneratorTest extends CommandTestCase
         $this->assertContains('TestZip/facturascripts.ini', $entries);
     }
 
+    /**
+     * El ZIP excluye Test, los archivos ocultos y la basura del sistema.
+     */
     public function testZipExcludesTestFolderHiddenAndJunkFiles(): void
     {
         $this->makePlugin();
@@ -72,6 +78,9 @@ final class ZipGeneratorTest extends CommandTestCase
         $this->assertNotContains('TestZip/Model/._Producto.php', $entries);
     }
 
+    /**
+     * .zipignore admite nombres literales, globs y carpetas.
+     */
     public function testZipIgnoreLiteralGlobAndFolderPatterns(): void
     {
         $this->makePlugin();
@@ -90,6 +99,9 @@ final class ZipGeneratorTest extends CommandTestCase
         $this->assertNotContains('TestZip/Docs/interno.txt', $entries);
     }
 
+    /**
+     * Un patrón con ! en .zipignore mantiene el archivo en el ZIP.
+     */
     public function testZipIgnoreNegationKeepsFile(): void
     {
         $this->makePlugin();
@@ -105,6 +117,9 @@ final class ZipGeneratorTest extends CommandTestCase
         $this->assertNotContains('TestZip/notas.md', $entries);
     }
 
+    /**
+     * El ZIP no se incluye a sí mismo y sobrescribe el anterior.
+     */
     public function testZipDoesNotIncludeItselfAndOverwritesPrevious(): void
     {
         $this->makePlugin();

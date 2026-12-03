@@ -14,6 +14,9 @@ use fsmaker\Console\BaseCommand;
 use fsmaker\InitEditor;
 use fsmaker\Utils;
 
+/**
+ * Comando `fsmaker migration`: crea una migración en Migration/ a partir de la plantilla.
+ */
 #[AsCommand(
     name: 'migration',
     description: 'Crea una nueva migración'
@@ -30,6 +33,13 @@ class MigrationCommand extends BaseCommand
         $this->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nombre de la migración (empieza por mayúscula)');
     }
 
+    /**
+     * Crea la migración pedida por la opción --name o por el prompt.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->requirePlugin()) {

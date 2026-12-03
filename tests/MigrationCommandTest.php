@@ -4,8 +4,14 @@ namespace fsmaker\Tests;
 
 use Symfony\Component\Console\Command\Command;
 
+/**
+ * Tests del comando migration, que crea una migración y la registra en Init.php.
+ */
 class MigrationCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla si la carpeta no es un plugin.
+     */
     public function testFallaFueraDePlugin(): void
     {
         $tester = $this->runCommand('migration', ['FixUsuarios']);
@@ -14,6 +20,9 @@ class MigrationCommandTest extends CommandTestCase
         $this->assertFileDoesNotExist('Migration/FixUsuarios.php');
     }
 
+    /**
+     * Crea la migración y actualiza Init.php.
+     */
     public function testGeneraMigracionYActualizaInit(): void
     {
         $this->makePluginIni();

@@ -9,6 +9,9 @@ use Symfony\Component\Console\Command\Command;
  */
 class DocsCommandTest extends CommandTestCase
 {
+    /**
+     * El comando falla si la carpeta no es un plugin ni el core.
+     */
     public function testFallaFueraDeUnPluginODelCore(): void
     {
         $tester = $this->runCommand('docs');
@@ -17,6 +20,9 @@ class DocsCommandTest extends CommandTestCase
         $this->assertDirectoryDoesNotExist('Doc');
     }
 
+    /**
+     * En un plugin crea Doc/, AGENTS.md y CLAUDE.md.
+     */
     public function testCreaLaEstructuraCompletaEnUnPlugin(): void
     {
         file_put_contents('facturascripts.ini', "name = 'TestPlugin'\ndescription = 'Gestiona las pruebas'\n");
@@ -37,6 +43,9 @@ class DocsCommandTest extends CommandTestCase
         $this->assertStringNotContainsString('[[', $agents);
     }
 
+    /**
+     * Si ya hay documentación, solo añade lo que falta sin sobrescribir.
+     */
     public function testCompletaSinSobrescribirLoQueYaExiste(): void
     {
         file_put_contents('facturascripts.ini', "name = 'TestPlugin'\n");
@@ -55,6 +64,9 @@ class DocsCommandTest extends CommandTestCase
         $this->assertSame('Instrucciones antiguas', file_get_contents('CLAUDE.md'));
     }
 
+    /**
+     * En el core también crea la estructura de documentación.
+     */
     public function testCreaLaEstructuraEnElCore(): void
     {
         mkdir('Core/Translation', 0755, true);

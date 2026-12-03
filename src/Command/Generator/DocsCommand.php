@@ -22,6 +22,13 @@ use fsmaker\Utils;
 )]
 class DocsCommand extends BaseCommand
 {
+    /**
+     * Crea la estructura de documentación en la carpeta actual.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Command::SUCCESS, o Command::FAILURE si no se puede ejecutar
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (Utils::isCoreFolder()) {

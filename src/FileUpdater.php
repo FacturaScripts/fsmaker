@@ -5,12 +5,27 @@
 
 namespace fsmaker;
 
+/**
+ * Actualiza el código de un plugin a la última versión de FacturaScripts: migra PHP, Twig, XML, JS y el
+ * facturascripts.ini a las APIs y clases actuales (Tools, Where, Font Awesome 6, Bootstrap 5...).
+ * Los cambios que no se pueden hacer de forma segura se acumulan como avisos y se muestran con flushWarnings().
+ */
 final class FileUpdater
 {
+    /**
+     * Sufijo del mensaje que se muestra cuando un archivo se ha actualizado correctamente.
+     */
     const OK = " -> OK.\n";
 
+    /**
+     * Avisos que requieren revisión manual, pendientes de mostrarse con flushWarnings().
+     * @var string[]
+     */
     private static array $warnings = [];
 
+    /**
+     * Muestra los avisos acumulados durante la actualización y los vacía.
+     */
     public static function flushWarnings(): void
     {
         if (empty(self::$warnings)) {
@@ -27,6 +42,10 @@ final class FileUpdater
         self::$warnings = [];
     }
 
+    /**
+     * Equivalencia entre el operador de DataBaseWhere y el método factory de Where, según la operación
+     * ('and' u 'or'): operador => ['and' => método, 'or' => método].
+     */
     private const WHERE_FACTORY_MAP = [
         '='        => ['and' => 'eq',        'or' => 'orEq'],
         '!='       => ['and' => 'notEq',     'or' => 'orNotEq'],
@@ -44,6 +63,11 @@ final class FileUpdater
         'IS NOT'   => ['and' => 'isNotNull', 'or' => 'orIsNotNull'],
     ];
 
+    /**
+     * Migra las clases de Bootstrap 4 a Bootstrap 5 (ml- a ms-, no-gutters a g-0, btn-block a w-100...)
+     * en los archivos PHP, Twig y JS del plugin, salvo en las carpetas Table y Extension/Table.
+     * Solo funciona en la carpeta raíz de un plugin.
+     */
     public static function upgradeBootstrap5(): void
     {
         if (false === Utils::isPluginFolder()) {
@@ -148,6 +172,11 @@ final class FileUpdater
         }
     }
     
+    /**
+     * Migra los archivos PHP del plugin a las APIs actuales: ToolBox y AppSettings a Tools, DataBaseWhere a Where,
+     * iconos Font Awesome, clases movidas de Core\Base, tipos de retorno de clear(), onChange(), init(), update()
+     * y uninstall() en Init.php, etc. Los casos que no se pueden convertir solos se añaden a los avisos.
+     */
     public static function upgradePhpFiles(): void
     {
         // obtenemos la lista de archivos
@@ -521,6 +550,10 @@ final class FileUpdater
         }
     }
 
+    /**
+     * Migra las plantillas Twig del plugin: i18n.trans() a trans(), appSettings.get() a settings() y los
+     * iconos de Font Awesome a su nombre nuevo.
+     */
     public static function upgradeTwigFiles(): void
     {
         // obtenemos la lista de archivos
@@ -558,6 +591,9 @@ final class FileUpdater
         }
     }
 
+    /**
+     * Migra los XML del plugin (menos los de tablas): actualiza los iconos de Font Awesome a su nombre nuevo.
+     */
     public static function upgradeXmlFiles(): void
     {
         // obtenemos la lista de archivos
@@ -594,6 +630,9 @@ final class FileUpdater
         }
     }
 
+        /**
+         * Sube min_version de facturascripts.ini a 2025 (la reemplaza, o la añade tras version) salvo que ya sea 2025 o superior.
+         */
         public static function upgradeIniFile(): void
     {
         $iniFile = 'facturascripts.ini';
@@ -649,6 +688,10 @@ final class FileUpdater
     /**
      * Convierte los argumentos de un DataBaseWhere en la llamada a la factory method
      * correspondiente de Where, respetando operador, operación (AND/OR) y useField.
+     *
+     * @param string[] $args Argumentos del constructor de DataBaseWhere ya separados
+     * @param string $argsStr Argumentos originales sin separar, para conservar el constructor genérico si el operador no tiene equivalente
+     * @return string Código PHP de la llamada a Where
      */
     private static function buildWhereFactoryCall(array $args, string $argsStr): string
     {
@@ -677,6 +720,9 @@ final class FileUpdater
     /**
      * Recorre el código fuente buscando todas las instanciaciones de DataBaseWhere
      * y las reemplaza por la factory method equivalente de Where.
+     *
+     * @param string $fileStr Código fuente PHP
+     * @return string Código con las llamadas convertidas
      */
     private static function convertDataBaseWhereCalls(string $fileStr): string
     {
@@ -702,6 +748,15 @@ final class FileUpdater
         return $result . substr($fileStr, $pos);
     }
 
+    /**
+     * Reemplaza cada llamada que empieza por $needle por el resultado de $fn, al que se pasan los argumentos
+     * de la llamada ya separados.
+     *
+     * @param string $fileStr Código fuente PHP
+     * @param string $needle Texto que abre la llamada, terminado en el paréntesis de apertura (por ejemplo '->loadFromCode(')
+     * @param callable $fn Recibe string[] con los argumentos y devuelve el código que sustituye a la llamada completa
+     * @return string Código modificado
+     */
     private static function replaceMethodCall(string $fileStr, string $needle, callable $fn): string
     {
         $result = '';
@@ -722,6 +777,10 @@ final class FileUpdater
     /**
      * Localiza el paréntesis de cierre balanceado a partir de la posición del paréntesis de apertura.
      * Ignora correctamente los paréntesis que aparecen dentro de cadenas de texto.
+     *
+     * @param string $code Código fuente
+     * @param int $openAt Posición del paréntesis (o corchete) de apertura
+     * @return int Posición del cierre, o $openAt si no hay cierre balanceado
      */
     private static function findClosingParen(string $code, int $openAt): int
     {
@@ -759,6 +818,14 @@ final class FileUpdater
         return $openAt; // fallback: no se encontró cierre balanceado
     }
 
+    /**
+     * Busca recursivamente los archivos con una extensión, saltando .git, .idea, vendor y node_modules.
+     *
+     * @param string $folder Carpeta desde la que buscar
+     * @param string $extension Extensión sin punto (no distingue mayúsculas)
+     * @param array $files Lista acumulada de resultados (se usa en la recursión)
+     * @return string[] Rutas absolutas de los archivos encontrados
+     */
     private static function getFilesByExtension(string $folder, string $extension, &$files = array()): array
     {
         // obtenemos la lista de archivos y carpetas
@@ -794,6 +861,12 @@ final class FileUpdater
         return $files;
     }
 
+    /**
+     * Descarta los archivos que están en las carpetas Table o Extension/Table.
+     *
+     * @param string[] $files Rutas absolutas
+     * @return string[] Rutas que no están en esas carpetas
+     */
     private static function filterTableFiles(array $files): array
     {
         return array_filter($files, function ($file) {
@@ -813,6 +886,9 @@ final class FileUpdater
      * internas con separadores de argumento.
      *
      * Ejemplo: "'campo', implode(',', ['a','b']), 'IN'"  →  ["'campo'", "implode(',', ['a','b'])", "'IN'"]
+     *
+     * @param string $str Argumentos de la llamada, sin los paréntesis exteriores
+     * @return string[] Argumentos por separado, sin recortar espacios en su contenido
      */
     private static function parseCallArguments(string $str): array
     {

@@ -253,6 +253,8 @@ abstract class BaseCommand extends Command
     /**
      * Verifica que estamos en la raiz del plugin o de FacturaScripts.
      * Muestra un mensaje de error si no lo está.
+     *
+     * @return bool true si la carpeta es la esperada
      */
     protected function requirePluginOrCore(): bool
     {
@@ -266,6 +268,8 @@ abstract class BaseCommand extends Command
     /**
      * Verifica que estamos en el core de FacturaScripts.
      * Muestra un mensaje de error si no lo está.
+     *
+     * @return bool true si la carpeta es la esperada
      */
     protected function requireCore(): bool
     {
@@ -279,6 +283,8 @@ abstract class BaseCommand extends Command
     /**
      * Verifica que estamos en la raiz de un plugin.
      * Muestra un mensaje de error si no lo está.
+     *
+     * @return bool true si la carpeta es la esperada
      */
     protected function requirePlugin(): bool
     {

@@ -9,10 +9,20 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
 
+/**
+ * Genera el ZIP de distribución de un plugin, excluyendo lo indicado en .zipignore (sintaxis tipo .gitignore).
+ */
 class ZipGenerator
 {
+    /**
+     * Patrones leídos de .zipignore.
+     * @var string[]
+     */
     private static array $ignorePatterns = [];
 
+    /**
+     * Carga los patrones de .zipignore en $ignorePatterns, ignorando líneas vacías y comentarios (#).
+     */
     private static function loadZipignore(): void
     {
         self::$ignorePatterns = [];
@@ -31,6 +41,13 @@ class ZipGenerator
         }
     }
 
+    /**
+     * Indica si una ruta debe excluirse del ZIP según los patrones de .zipignore. Los patrones que empiezan
+     * por ! niegan el patrón y el primero que coincide decide.
+     *
+     * @param string $path Ruta relativa del archivo o carpeta
+     * @return bool
+     */
     private static function shouldIgnore(string $path): bool
     {
         $relativePath = ltrim($path, './\\');
@@ -75,6 +92,12 @@ class ZipGenerator
         return false;
     }
 
+    /**
+     * Convierte un patrón glob (* y ? no cruzan carpetas, ** sí) en una expresión regular.
+     *
+     * @param string $glob Patrón glob
+     * @return string Expresión regular completa con delimitadores
+     */
     private static function globToRegex(string $glob): string
     {
         $regex = preg_quote($glob, '~');
@@ -84,6 +107,10 @@ class ZipGenerator
         return '~^' . $regex . '$~';
     }
 
+    /**
+     * Crea el ZIP del plugin actual con los archivos no excluidos por .zipignore.
+     * Solo funciona en la carpeta raíz de un plugin con nombre en facturascripts.ini.
+     */
     public static function generate(): void
     {
         if (false === Utils::isPluginFolder()) {

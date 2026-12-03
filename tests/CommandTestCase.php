@@ -30,6 +30,9 @@ abstract class CommandTestCase extends TestCase
     /** @var string Directorio temporal aislado donde se ejecuta el comando */
     protected string $testDir;
 
+    /**
+     * Crea el directorio temporal, entra en él, silencia la salida y registra el fallback de los prompts de texto.
+     */
     protected function setUp(): void
     {
         $this->originalDir = getcwd();
@@ -48,6 +51,9 @@ abstract class CommandTestCase extends TestCase
         });
     }
 
+    /**
+     * Vuelve al directorio original, borra el temporal y restaura la salida y los prompts.
+     */
     protected function tearDown(): void
     {
         chdir($this->originalDir);

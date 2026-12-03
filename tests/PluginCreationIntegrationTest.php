@@ -6,12 +6,30 @@ use PHPUnit\Framework\TestCase;
 use fsmaker\Utils;
 use fsmaker\FileGenerator;
 
+/**
+ * Tests de integración de los archivos que se generan al crear un plugin.
+ */
 class PluginCreationIntegrationTest extends TestCase
 {
+    /**
+     * Directorio temporal donde se ejecuta el test.
+     * @var string
+     */
     private string $testDir;
+    /**
+     * Directorio de trabajo original, para restaurarlo al terminar.
+     * @var string
+     */
     private string $originalDir;
+    /**
+     * Nombre del plugin de prueba.
+     * @var string
+     */
     private string $pluginName = 'TestPlugin';
 
+    /**
+     * Crea el directorio temporal, entra en él y activa el modo silencioso.
+     */
     protected function setUp(): void
     {
         $this->originalDir = getcwd();
@@ -23,6 +41,9 @@ class PluginCreationIntegrationTest extends TestCase
         Utils::setSilent(true);
     }
 
+    /**
+     * Restaura el directorio original y borra el temporal.
+     */
     protected function tearDown(): void
     {
         chdir($this->originalDir);
@@ -32,6 +53,11 @@ class PluginCreationIntegrationTest extends TestCase
         Utils::setSilent(false);
     }
     
+    /**
+     * Borra recursivamente un directorio.
+     *
+     * @param string $dir Ruta del directorio
+     */
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {
@@ -50,6 +76,9 @@ class PluginCreationIntegrationTest extends TestCase
         rmdir($dir);
     }
 
+    /**
+     * Se crea la carpeta del plugin con su estructura de carpetas.
+     */
     public function testPluginDirectoryCreation(): void
     {
         // Simulate plugin directory creation
@@ -72,6 +101,9 @@ class PluginCreationIntegrationTest extends TestCase
         }
     }
 
+    /**
+     * Se crea facturascripts.ini con el nombre del plugin.
+     */
     public function testPluginIniFileCreation(): void
     {
         // Create plugin directory
@@ -89,6 +121,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString("min_version = 2025", $iniContent);
     }
 
+    /**
+     * Se crea .gitignore.
+     */
     public function testGitignoreCreation(): void
     {
         // Create plugin directory
@@ -113,6 +148,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertNotContains('/.claude', $lines);
     }
 
+    /**
+     * Se crea Cron.php con su namespace.
+     */
     public function testCronFileCreation(): void
     {
         // Create plugin directory
@@ -133,6 +171,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString('class Cron extends CronClass', $cronContent);
     }
 
+    /**
+     * Se crea el workflow release.yml.
+     */
     public function testGithubActionReleaseCreation(): void
     {
         file_put_contents('facturascripts.ini', "name = '" . $this->pluginName . "'\n");
@@ -144,6 +185,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString('Crear Release', file_get_contents($filePath));
     }
 
+    /**
+     * Se crea el workflow tests.yml con el nombre del plugin.
+     */
     public function testGithubActionTestCreation(): void
     {
         file_put_contents('facturascripts.ini', "name = '" . $this->pluginName . "'\n");
@@ -165,6 +209,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString('timeout-minutes: 30', $content);
     }
 
+    /**
+     * tests.yml no se sobrescribe si ya existe.
+     */
     public function testGithubActionTestNotOverwritten(): void
     {
         file_put_contents('facturascripts.ini', "name = '" . $this->pluginName . "'\n");
@@ -177,6 +224,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertEquals($original, file_get_contents('.github/workflows/tests.yml'));
     }
     
+    /**
+     * .gitignore no se sobrescribe si ya existe.
+     */
     public function testGitignoreNotOverwritten(): void
     {
         $original = "# original content\n";
@@ -187,6 +237,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertEquals($original, file_get_contents('.gitignore'));
     }
 
+    /**
+     * facturascripts.ini no se sobrescribe si ya existe.
+     */
     public function testIniNotOverwritten(): void
     {
         $original = "name = 'OtherPlugin'\n";
@@ -197,6 +250,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertEquals($original, file_get_contents('facturascripts.ini'));
     }
 
+    /**
+     * Se crea Init.php con su namespace y su clase.
+     */
     public function testInitFileCreation(): void
     {
         // Create plugin directory
@@ -217,6 +273,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString('class Init extends InitClass', $initContent);
     }
 
+    /**
+     * Comprueba que .git, .gitignore o facturascripts.ini impiden crear el plugin.
+     */
     public function testPluginCreationValidation(): void
     {
         // Test that plugin creation fails when files already exist
@@ -234,6 +293,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertFalse($canCreatePlugin);
     }
 
+    /**
+     * Utils::getNamespace() devuelve el espacio de nombres del plugin.
+     */
     public function testUtilsNamespaceGeneration(): void
     {
         // Create plugin directory and test namespace generation
@@ -247,6 +309,9 @@ class PluginCreationIntegrationTest extends TestCase
         $this->assertStringContainsString($this->pluginName, $namespace);
     }
 
+    /**
+     * Comprueba que FileGenerator tiene los métodos esperados.
+     */
     public function testFileGeneratorMethods(): void
     {
         // Test that FileGenerator class has required methods

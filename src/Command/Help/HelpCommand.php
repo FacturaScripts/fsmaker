@@ -21,6 +21,11 @@ class HelpCommand extends BaseHelpCommand
     /** @var Command|null Comando del que se pide ayuda con --help, indicado por la aplicación con setCommand() */
     private ?Command $helpedCommand = null;
 
+    /**
+     * Mantiene la configuración del comando de ayuda de Symfony con la descripción en español.
+     *
+     * @return void
+     */
     protected function configure(): void
     {
         parent::configure();
@@ -39,6 +44,13 @@ class HelpCommand extends BaseHelpCommand
         parent::setCommand($command);
     }
 
+    /**
+     * Muestra la ayuda del comando indicado o, para help y list, la lista de comandos.
+     *
+     * @param InputInterface $input Entrada de la consola
+     * @param OutputInterface $output Salida de la consola
+     * @return int Código de salida
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // "fsmaker <comando> --help": la aplicación ya ha indicado el comando
